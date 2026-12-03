@@ -144,7 +144,6 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
-    @org.springframework.transaction.annotation.Transactional
     void entradaPorCodigoApareceNoPainelEPermiteGerarRelatorio() throws Exception {
         MockHttpSession operador = login("operador@filalivre.com", "operador123");
         MockHttpSession supervisor = login("supervisor@filalivre.com", "supervisor123");

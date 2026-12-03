@@ -60,7 +60,10 @@ async function carregarMercadoGestor() {
 
 function mostrarMercado(mercado) {
   document.getElementById("mercado-resumo").textContent =
-    `${mercado.nome} · código de acesso: ${mercado.codigoAcesso}`;
+    mercado.nome;
+  const codigo = document.getElementById("codigo-compartilhar");
+  codigo.textContent = mercado.codigoAcesso;
+  codigo.hidden = false;
   document.getElementById("nome-mercado").value = mercado.nome;
 }
 

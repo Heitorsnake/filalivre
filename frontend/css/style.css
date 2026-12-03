@@ -722,3 +722,15 @@ button, .btn { touch-action: manipulation; }
   .filtros-relatorio { display: grid; grid-template-columns: 1fr; }
   .filtros-relatorio input, .filtros-relatorio select { width: 100%; min-width: 0; }
 }
+
+#codigo-compartilhar:not([hidden]) {
+  display: inline-block;
+  margin-top: .5rem;
+  padding: .4rem .8rem;
+  border: 1px solid var(--verde);
+  border-radius: .5rem;
+  font: 700 1.15rem ui-monospace, monospace;
+  letter-spacing: .12em;
+  user-select: all;
+}
+#secao-mercado { border-inline-start: .25rem solid var(--verde); padding-inline-start: 1rem; }
