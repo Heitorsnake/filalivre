@@ -16,7 +16,7 @@ import com.filalivre.model.Usuario;
 import com.filalivre.repository.CaixaRepository;
 import com.filalivre.repository.MercadoRepository;
 import com.filalivre.repository.UsuarioRepository;
-import java.nio.file.Path;
+import org.testcontainers.containers.PostgreSQLContainer;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -35,8 +35,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 class AuthFlowIntegrationTest {
 
-    private static final Path DATABASE = Path.of(System.getProperty("java.io.tmpdir"),
-            "filalivre-auth-flow-" + UUID.randomUUID() + ".db");
+    private static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>("postgres:18");
 
     @Autowired
     private MockMvc mockMvc;
@@ -58,7 +57,10 @@ class AuthFlowIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DATABASE);
+        DATABASE.start();
+        registry.add("spring.datasource.url", DATABASE::getJdbcUrl);
+        registry.add("spring.datasource.username", DATABASE::getUsername);
+        registry.add("spring.datasource.password", DATABASE::getPassword);
     }
 
     @Test
