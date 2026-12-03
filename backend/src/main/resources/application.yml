@@ -30,7 +30,7 @@ filalivre:
   cors:
     allowed-origins: ${FILALIVRE_CORS_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
   dados-iniciais:
-    demo: ${FILALIVRE_DEMO_DATA:false}
+    demo: ${FILALIVRE_DADOS_INICIAIS_DEMO:${FILALIVRE_DEMO_DATA:false}}
   admin:
     email: ${FILALIVRE_ADMIN_EMAIL:}
     password: ${FILALIVRE_ADMIN_PASSWORD:}

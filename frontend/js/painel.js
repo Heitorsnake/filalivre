@@ -64,37 +64,6 @@ function mostrarMercado(mercado) {
   document.getElementById("nome-mercado").value = mercado.nome;
 }
 
-if (!podeDecidir) {
-  document.getElementById("btn-novo-caixa").style.display = "none";
-} else if (["SUPERVISOR", "GERENTE"].includes(usuario?.perfil)) {
-  const btnNovoCaixa = document.getElementById("btn-novo-caixa");
-  const dialogCaixa = document.getElementById("dialog-caixa");
-  btnNovoCaixa.addEventListener("click", () => {
-    document.getElementById("erro-caixa").style.display = "none";
-    dialogCaixa.showModal();
-  });
-  document.getElementById("form-novo-caixa").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await apiFetch("/caixas", {
-        method: "POST",
-        body: {
-          localizacao: document.getElementById("localizacao-caixa").value.trim(),
-          anydeskId: document.getElementById("anydesk-id-caixa").value.trim() || null
-        }
-      });
-      e.target.reset();
-      dialogCaixa.close();
-      mostrarToast("Caixa cadastrado com sucesso", "verde");
-      carregarCaixas();
-    } catch (err) {
-      const erroCaixa = document.getElementById("erro-caixa");
-      erroCaixa.textContent = err.message;
-      erroCaixa.style.display = "block";
-    }
-  });
-}
-
 async function carregarResumo() {
   try {
     const resumo = await apiFetch("/relatorios/resumo");
@@ -217,6 +186,7 @@ async function carregarCaixas() {
     const listaAcessoRemoto = document.getElementById("lista-acesso-remoto");
     grid.innerHTML = "";
     listaAcessoRemoto.innerHTML = "";
+    if (!caixas.length) grid.textContent = "Aguardando o primeiro operador entrar com o código do mercado.";
     for (const c of caixas) {
       const acessoRemoto = document.createElement("div");
       acessoRemoto.className = "acesso-remoto-item";

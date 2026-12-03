@@ -713,3 +713,12 @@ button, .btn { touch-action: manipulation; }
   #secao-relatorios .tabela th, #secao-relatorios .tabela td { color: #172033; border-color: #d7dce5; }
   #secao-relatorios .tabela tr { break-inside: avoid; }
 }
+
+#mercado-resumo { font-weight: 600; overflow-wrap: anywhere; }
+.grid-caixas:empty { display: none; }
+.caixa-card { min-width: 0; }
+.caixa-card .dialog-acoes { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .filtros-relatorio { display: grid; grid-template-columns: 1fr; }
+  .filtros-relatorio input, .filtros-relatorio select { width: 100%; min-width: 0; }
+}

@@ -216,7 +216,7 @@ function caixaSelecionada() {
 }
 
 function atendimentoAtivo() {
-  return Boolean(caixaAtual && caixaAtual.operadorNome === usuario.nome && caixaAtual.inicioAtendimento);
+  return Boolean(caixaAtual && caixaAtual.operadorId === usuario.id && caixaAtual.inicioAtendimento);
 }
 
 async function carregarCaixas() {
@@ -227,16 +227,14 @@ async function carregarCaixas() {
   for (const c of caixas) {
     const opcao = document.createElement("option");
     opcao.value = c.id;
-    const ocupado = c.operadorNome && c.operadorNome !== usuario.nome;
+    const ocupado = c.operadorNome && c.operadorId !== usuario.id;
     opcao.textContent = `Caixa ${String(c.numero).padStart(2, "0")}` +
       (c.operadorNome ? (ocupado ? ` — ${c.operadorNome}` : " — você") : " — livre");
     selectCaixa.appendChild(opcao);
   }
 
-  let escolhido = caixas.find(c => String(c.id) === idSalvo);
-  if (!escolhido) {
-    escolhido = caixas.find(c => c.operadorNome === usuario.nome) || caixas[0];
-  }
+  const escolhido = caixas.find(c => c.operadorId === usuario.id)
+    || caixas.find(c => String(c.id) === idSalvo) || caixas[0];
   if (escolhido) {
     selectCaixa.value = String(escolhido.id);
     if (!caixaAtual || caixaAtual.id !== escolhido.id) {
@@ -297,7 +295,7 @@ function renderizarStatus(caixa) {
   qtdItensEl.textContent = caixa.qtdItens;
   tempoAtendimento.textContent = tempoDecorrido(caixa.inicioAtendimento);
 
-  const meuAtendimento = caixa.operadorNome === usuario.nome;
+  const meuAtendimento = caixa.operadorId === usuario.id;
   const bloqueadoPorSolicitacao = caixa.status === "SOLICITACAO" || caixa.status === "APROVACAO";
 
   secaoCarrinho.hidden = !meuAtendimento || !caixa.inicioAtendimento;
@@ -306,7 +304,7 @@ function renderizarStatus(caixa) {
   btnEspera.disabled = !meuAtendimento || bloqueadoPorSolicitacao;
   btnFinalizar.disabled = !meuAtendimento || bloqueadoPorSolicitacao;
   btnSolicitar.disabled = !meuAtendimento || bloqueadoPorSolicitacao;
-  btnIniciar.disabled = meuAtendimento || bloqueadoPorSolicitacao;
+  btnIniciar.disabled = Boolean(caixa.operadorId) || bloqueadoPorSolicitacao;
 }
 
 function exibirDecisao(solicitacao) {

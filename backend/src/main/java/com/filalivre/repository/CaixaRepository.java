@@ -26,5 +26,14 @@ public interface CaixaRepository extends JpaRepository<Caixa, Long> {
 
     Optional<Caixa> findByIdAndAtivoTrue(Long id);
 
+    // Serialize allocation of the globally unique checkout number with other checkout writes.
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(value = "LOCK TABLE caixas IN SHARE ROW EXCLUSIVE MODE", nativeQuery = true)
+    void bloquearAlocacao();
+
+    Optional<Caixa> findByOperadorId(Long operadorId);
+
+    Optional<Caixa> findFirstByMercadoIdAndAtivoTrueAndOperadorIsNullOrderByNumeroAsc(Long mercadoId);
+
     boolean existsByOperadorId(Long operadorId);
 }

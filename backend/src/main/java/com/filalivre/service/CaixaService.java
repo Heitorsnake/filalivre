@@ -45,6 +45,7 @@ public class CaixaService {
         if (usuario.getMercado() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cadastre um mercado antes de criar caixas");
         }
+        caixaRepository.bloquearAlocacao();
         Caixa caixa = new Caixa();
         Integer maiorNumero = caixaRepository.findTopByOrderByNumeroDesc()
             .map(Caixa::getNumero)
@@ -96,6 +97,10 @@ public class CaixaService {
 
     @Transactional
     public CaixaResponse iniciarAtendimento(Long id, Usuario operador) {
+        caixaRepository.bloquearAlocacao();
+        if (caixaRepository.existsByOperadorId(operador.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Finalize o atendimento atual antes de assumir outro caixa");
+        }
         Caixa caixa = buscar(id, operador);
         if (caixa.getOperador() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Este caixa já está em atendimento");
@@ -179,6 +184,7 @@ public class CaixaService {
                 c.getValorCompra(),
                 c.getQtdItens(),
                 c.getOperador() != null ? c.getOperador().getNome() : null,
+                c.getOperador() != null ? c.getOperador().getId() : null,
                 c.getInicioAtendimento(),
                 pendente,
                 c.getAnydeskId());

@@ -4,6 +4,8 @@ import com.filalivre.dto.EntrarMercadoRequest;
 import com.filalivre.dto.MercadoRequest;
 import com.filalivre.dto.MercadoResponse;
 import com.filalivre.model.Mercado;
+import com.filalivre.model.Caixa;
+import java.time.LocalDateTime;
 import com.filalivre.model.Perfil;
 import com.filalivre.model.Usuario;
 import com.filalivre.repository.CaixaRepository;
@@ -55,12 +57,26 @@ public class MercadoService {
         if (operador.getPerfil() != Perfil.OPERADOR) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Somente operadores entram por código");
         }
-        if (caixaRepository != null && caixaRepository.existsByOperadorId(operador.getId())) {
+        Mercado mercado = mercadoRepository.findByCodigoAcessoIgnoreCase(req.codigo().trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Código do mercado inválido"));
+        caixaRepository.bloquearAlocacao();
+        Caixa atual = caixaRepository.findByOperadorId(operador.getId()).orElse(null);
+        if (atual != null && !atual.getMercado().getId().equals(mercado.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Finalize o atendimento antes de entrar em outro mercado");
         }
-        Mercado mercado = mercadoRepository.findByCodigoAcessoIgnoreCase(req.codigo().trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Código do mercado inválido"));
+        if (atual == null) {
+            Caixa caixa = caixaRepository.findFirstByMercadoIdAndAtivoTrueAndOperadorIsNullOrderByNumeroAsc(mercado.getId())
+                    .orElseGet(() -> {
+                        Caixa novo = new Caixa();
+                        novo.setNumero(caixaRepository.findTopByOrderByNumeroDesc().map(Caixa::getNumero).orElse(0) + 1);
+                        novo.setMercado(mercado);
+                        return novo;
+                    });
+            caixa.setOperador(operador);
+            caixa.setInicioAtendimento(LocalDateTime.now());
+            caixaRepository.save(caixa);
+        }
         operador.setMercado(mercado);
         usuarioRepository.save(operador);
         return toResponse(mercado);

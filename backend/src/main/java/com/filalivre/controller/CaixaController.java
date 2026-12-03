@@ -38,7 +38,7 @@ public class CaixaController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('SUPERVISOR', 'GERENTE', 'ADMINISTRADOR')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @ResponseStatus(HttpStatus.CREATED)
     public CaixaResponse criar(@Valid @RequestBody CaixaRequest req,
                                @AuthenticationPrincipal Usuario usuario) {
