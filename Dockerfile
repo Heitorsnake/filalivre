@@ -12,10 +12,8 @@ COPY --from=build /build/backend/target/filalivre-backend-1.0.0.jar app.jar
 COPY frontend /frontend
 
 ENV FILALIVRE_FRONTEND_PATH=/frontend
-ENV FILALIVRE_DB_PATH=/data/filalivre.db
 ENV FILALIVRE_DEMO_DATA=false
 
-RUN mkdir -p /data
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -12,12 +12,12 @@ spring:
   application:
     name: filalivre
   datasource:
-    url: jdbc:sqlite:${FILALIVRE_DB_PATH:../database/filalivre.db}
-    driver-class-name: org.sqlite.JDBC
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/filalivre}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
   jpa:
     hibernate:
-      ddl-auto: update
-    database-platform: org.hibernate.community.dialect.SQLiteDialect
+      ddl-auto: validate
     open-in-view: false
   web:
     resources:
