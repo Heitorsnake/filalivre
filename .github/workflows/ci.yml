@@ -22,6 +22,9 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
+      - name: Check frontend JavaScript
+        run: find frontend/js -name '*.js' -exec node --check {} \;
+
       - name: Run backend tests
         run: mvn -f backend/pom.xml verify
 
