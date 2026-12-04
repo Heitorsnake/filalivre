@@ -9,6 +9,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "mercado")
     Optional<Usuario> findByEmailIgnoreCase(String email);
 
+    @Override
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "mercado")
+    Optional<Usuario> findById(Long id);
+
     boolean existsByEmailIgnoreCase(String email);
 
 }
