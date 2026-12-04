@@ -858,3 +858,19 @@ dialog.config-dialog { position:fixed; inset:0; margin:auto; width:min(500px,cal
     .login-corpo { justify-content:flex-start; padding-top:98px; }
   }
 }
+
+
+/* Typography refinement: lighter hierarchy using native system fonts. */
+@media screen {
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400; }
+  .logo, .login-marca .logo { font-weight: 650; }
+  .secao h2, .config-cabecalho h2, .cartao h3, .sol-caixa { font-weight: 600; }
+  .chip .valor, .caixa-numero, .total-grande { font-weight: 600; }
+  .btn, .aba, .campo label, .chip .rotulo, .config-grupo h3, .tabela th,
+  .perfil-badge, .status-chip, .status-conexao, .anydesk-rotulo,
+  #acesso-conteudo summary, #mercado-resumo { font-weight: 500; }
+  strong, b, .caixa-detalhe strong, .usuario-info strong, .tag-aprovada,
+  .tag-recusada, .tag-pendente, .dialog-kicker { font-weight: 600; }
+  #codigo-compartilhar:not([hidden]) { font-weight: 600; }
+  .logo, .chip .valor, .total-grande, .caixa-numero { letter-spacing: -.02em; }
+}
