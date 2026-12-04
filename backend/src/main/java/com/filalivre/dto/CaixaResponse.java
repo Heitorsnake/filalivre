@@ -13,6 +13,7 @@ public record CaixaResponse(
         BigDecimal valorCompra,
         Integer qtdItens,
         String operadorNome,
+        Long operadorId,
         LocalDateTime inicioAtendimento,
         boolean solicitacaoPendente,
         String anydeskId) {

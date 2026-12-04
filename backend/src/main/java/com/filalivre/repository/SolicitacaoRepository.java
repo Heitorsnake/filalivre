@@ -35,10 +35,10 @@ public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Long> 
     @EntityGraph(attributePaths = {"caixa", "operador"})
     @Query("""
         SELECT s FROM Solicitacao s
-        WHERE (:mercadoId IS NULL OR s.caixa.mercado.id = :mercadoId)
+        WHERE (cast(:mercadoId as Long) IS NULL OR s.caixa.mercado.id = :mercadoId)
           AND s.criadoEm >= :inicio
           AND s.criadoEm < :fim
-          AND (:status IS NULL OR s.status = :status)
+          AND (cast(:status as String) IS NULL OR s.status = :status)
         ORDER BY s.criadoEm DESC
         """)
     List<Solicitacao> buscarParaRelatorio(

@@ -46,7 +46,8 @@ async function apiFetch(path, options = {}) {
     throw new Error(mensagem);
   }
   if (resposta.status === 204) return null;
-  return resposta.json();
+  const conteudo = await resposta.text();
+  return conteudo ? JSON.parse(conteudo) : null;
 }
 
 function usuarioLogado() {

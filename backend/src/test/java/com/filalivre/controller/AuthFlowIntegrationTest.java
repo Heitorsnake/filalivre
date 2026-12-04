@@ -142,4 +142,30 @@ class AuthFlowIntegrationTest {
                         .content(objectMapper.writeValueAsString(cadastroAdmin)))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void entradaPorCodigoApareceNoPainelEPermiteGerarRelatorio() throws Exception {
+        MockHttpSession operador = login("operador@filalivre.com", "operador123");
+        MockHttpSession supervisor = login("supervisor@filalivre.com", "supervisor123");
+        for (int tentativa = 0; tentativa < 2; tentativa++) {
+            mockMvc.perform(post("/api/mercados/entrar").session(operador).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"MERCADO1\"}"))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/caixas").session(supervisor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.operadorNome == 'Operador Demonstração')]").value(org.hamcrest.Matchers.hasSize(1)));
+        mockMvc.perform(post("/api/caixas").session(supervisor).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"localizacao\":\"Entrada\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/relatorios/solicitacoes").session(supervisor))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.porDia").isArray());
+    }
+
+    private MockHttpSession login(String email, String senha) throws Exception {
+        return (MockHttpSession) mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, senha))))
+                .andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+    }
 }

@@ -11,7 +11,7 @@
     <div class="logo">FILA<span>LIVRE</span></div>
     <div class="subtitulo-topo">Central de Controle</div>
     <div class="espaco"></div>
-    <button class="btn btn-verde btn-pequeno" id="btn-novo-caixa">+ Novo caixa</button>
+
     <div class="usuario-info">
       <strong id="nome-usuario"></strong>
       <span class="perfil-badge" id="perfil-usuario"></span>
@@ -37,6 +37,7 @@
         <div>
           <h2>Mercado</h2>
           <p id="mercado-resumo">Cadastre o mercado para liberar seus caixas.</p>
+          <output id="codigo-compartilhar" aria-label="Código de entrada" hidden></output>
         </div>
       </div>
       <div class="cartao">
@@ -46,6 +47,11 @@
         </form>
         <div class="mensagem-erro" id="erro-mercado"></div>
       </div>
+    </section>
+
+    <section class="secao">
+      <h2>Painel de caixas</h2>
+      <div class="grid-caixas" id="grid-caixas"></div>
     </section>
 
     <section class="painel-remoto" aria-label="Acesso remoto">
@@ -150,10 +156,7 @@
       <div class="lista-solicitacoes" id="lista-pendentes"></div>
     </section>
 
-    <section class="secao">
-      <h2>Painel de caixas</h2>
-      <div class="grid-caixas" id="grid-caixas"></div>
-    </section>
+
 
     <section class="secao">
       <h2>Histórico de ações (auditoria)</h2>
@@ -175,28 +178,7 @@
 
   </main>
 
-  <dialog id="dialog-caixa">
-    <div class="dialog-kicker">CONFIGURAÇÃO DE TERMINAL</div>
-    <h3>Cadastrar novo caixa</h3>
-    <p class="dialog-descricao">Defina a identificação do caixa. Para configurar o acesso remoto, peça ao operador o ID mostrado no AnyDesk do computador do caixa.</p>
-    <div class="mensagem-erro" id="erro-caixa"></div>
-    <form method="dialog" id="form-novo-caixa">
-      <div class="campo">
-        <label for="localizacao-caixa">Nome/localização do caixa</label>
-        <input type="text" id="localizacao-caixa" maxlength="150" required placeholder="Ex.: Perto do banheiro">
-        <small>O número será gerado automaticamente pelo sistema.</small>
-      </div>
-      <div class="campo">
-        <label for="anydesk-id-caixa">ID AnyDesk do computador do operador <span>(opcional)</span></label>
-        <input type="text" id="anydesk-id-caixa" maxlength="64" autocomplete="off" placeholder="ID do computador do caixa">
-        <small>Digite o ID que aparece no AnyDesk da pessoa que será acessada. Não use o ID do computador do gestor. Pode preencher depois.</small>
-      </div>
-      <div class="dialog-acoes">
-        <button type="button" class="btn btn-cinza" onclick="document.getElementById('dialog-caixa').close()">Cancelar</button>
-        <button type="submit" class="btn btn-verde">Cadastrar</button>
-      </div>
-    </form>
-  </dialog>
+
 
   <script src="js/i18n.js"></script>
   <script src="js/config.js"></script>
