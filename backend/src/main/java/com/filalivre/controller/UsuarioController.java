@@ -30,13 +30,15 @@ public class UsuarioController {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditoriaService auditoriaService;
+    private final com.filalivre.repository.CaixaRepository caixas;
 
     public UsuarioController(UsuarioRepository usuarioRepository,
                              PasswordEncoder passwordEncoder,
-                             AuditoriaService auditoriaService) {
+                             AuditoriaService auditoriaService, com.filalivre.repository.CaixaRepository caixas) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditoriaService = auditoriaService;
+        this.caixas = caixas;
     }
 
     @GetMapping
@@ -65,6 +67,7 @@ public class UsuarioController {
     }
 
     @PatchMapping("/{id}/ativo")
+    @Transactional
     public UsuarioResponse alternarAtivo(@PathVariable Long id, @AuthenticationPrincipal Usuario logado) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
@@ -72,6 +75,8 @@ public class UsuarioController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Você não pode desativar a si mesmo");
         }
         if (usuario.getEmail().endsWith("@deleted.invalid")) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário excluído");
+        protegerConta(usuario);
+        if (usuario.isAtivo()) exigirSemAtendimento(usuario);
         usuario.setAtivo(!usuario.isAtivo());
         usuario = usuarioRepository.save(usuario);
         auditoriaService.registrar(logado, null, usuario.isAtivo() ? "USUARIO_ATIVADO" : "USUARIO_DESATIVADO",
@@ -86,10 +91,22 @@ public class UsuarioController {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
         if (usuario.getEmail().endsWith("@deleted.invalid")) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário excluído");
+        protegerConta(usuario);
+        exigirSemAtendimento(usuario);
         usuario.setAtivo(false);
         usuario.setEmail(java.util.UUID.randomUUID() + "@deleted.invalid");
         usuario.setSenha(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
         usuarioRepository.save(usuario);
         auditoriaService.registrar(logado, null, "USUARIO_EXCLUIDO", "Conta " + id + " excluída; histórico preservado");
+    }
+    private void protegerConta(Usuario usuario) {
+        if (java.util.Set.of("admin@filalivre.com", "supervisor@filalivre.com", "operador@filalivre.com").contains(usuario.getEmail()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Conta demonstrativa protegida");
+    }
+
+    private void exigirSemAtendimento(Usuario usuario) {
+        caixas.bloquearAlocacao();
+        if (caixas.existsByOperadorId(usuario.getId()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Finalize o atendimento do operador antes de bloquear a conta");
     }
 }
