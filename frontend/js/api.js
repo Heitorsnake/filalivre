@@ -81,10 +81,28 @@ function formatarMoeda(valor) {
   return Number(valor).toLocaleString(locale, { style: "currency", currency: "BRL" });
 }
 
+const FUSO_BRASILIA = "America/Sao_Paulo";
+function instanteBrasilia(iso) {
+  if (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}T/.test(iso) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(iso)) {
+    return new Date(iso + "-03:00");
+  }
+  return new Date(iso);
+}
+function diaBrasilia(instante = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-CA", {timeZone:FUSO_BRASILIA,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(instante);
+  const obter = tipo => partes.find(p => p.type === tipo).value;
+  return obter("year") + "-" + obter("month") + "-" + obter("day");
+}
+function diaBrasiliaAnterior(dias) {
+  const d = new Date(diaBrasilia() + "T12:00:00-03:00");
+  d.setUTCDate(d.getUTCDate() - dias);
+  return diaBrasilia(d);
+}
 function formatarDataHora(iso) {
   if (!iso) return "-";
   const locale = window.idiomaAtual === "es" ? "es-ES" : "pt-BR";
-  return new Date(iso).toLocaleString(locale, {
+  return instanteBrasilia(iso).toLocaleString(locale, {
+    timeZone: FUSO_BRASILIA,
     day: "2-digit", month: "2-digit",
     hour: "2-digit", minute: "2-digit"
   });
@@ -92,7 +110,7 @@ function formatarDataHora(iso) {
 
 function tempoDecorrido(inicioIso) {
   if (!inicioIso) return "-";
-  const segundos = Math.max(0, Math.floor((Date.now() - new Date(inicioIso)) / 1000));
+  const segundos = Math.max(0, Math.floor((Date.now() - instanteBrasilia(inicioIso)) / 1000));
   const m = String(Math.floor(segundos / 60)).padStart(2, "0");
   const s = String(segundos % 60).padStart(2, "0");
   return `${m}:${s}`;
