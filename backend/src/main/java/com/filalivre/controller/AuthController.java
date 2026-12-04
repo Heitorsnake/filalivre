@@ -45,7 +45,18 @@ public class AuthController {
     public CadastroResponse cadastro(@Valid @RequestBody CadastroRequest req,
                                      HttpServletRequest request,
                                      HttpServletResponse response) {
-        return authService.cadastrar(req, request, response);
+        return authService.iniciarCadastro(req, request);
+    }
+
+    @PostMapping("/verificar-email")
+    public CadastroResponse verificar(@RequestBody java.util.Map<String,String> body,
+            HttpServletRequest request, HttpServletResponse response) {
+        return authService.confirmarCadastro(body.get("codigo"), request, response);
+    }
+
+    @PostMapping("/reenviar-verificacao")
+    public CadastroResponse reenviar(HttpServletRequest request) {
+        return authService.reenviarCodigo(request);
     }
 
     @GetMapping("/eu")

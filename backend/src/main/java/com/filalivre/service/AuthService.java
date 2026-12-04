@@ -42,31 +42,101 @@ public class AuthService {
         this.auditoriaService = auditoriaService;
     }
 
-    @Transactional
-    public CadastroResponse cadastrar(CadastroRequest req, HttpServletRequest request, HttpServletResponse response) {
+    @org.springframework.beans.factory.annotation.Value("${RESEND_API_KEY:}")
+    private String resendKey;
+    @org.springframework.beans.factory.annotation.Value("${EMAIL_FROM:onboarding@resend.dev}")
+    private String emailFrom;
+    private final java.security.SecureRandom random = new java.security.SecureRandom();
+    private final java.net.http.HttpClient mailClient = java.net.http.HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+    private static final String PENDENTE = "cadastroPendente";
+    private record Pendente(CadastroRequest dados, String hash, long expira, long enviado, int tentativas, int envios) {}
+
+    public CadastroResponse iniciarCadastro(CadastroRequest req, HttpServletRequest request) {
         String email = req.email().trim().toLowerCase(java.util.Locale.ROOT);
-        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
+        if (usuarioRepository.existsByEmailIgnoreCase(email))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
+        if (!java.util.Set.of("OPERADOR", "SUPERVISOR").contains(req.perfil()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Perfil inválido");
+        var sessao = request.getSession();
+        synchronized (sessao) {
+            Pendente anterior = (Pendente) sessao.getAttribute(PENDENTE);
+            if (anterior != null && System.currentTimeMillis() - anterior.enviado() < 60000)
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Aguarde 60 segundos antes de enviar outro código");
+            int envios = anterior == null || System.currentTimeMillis() > anterior.expira() ? 0 : anterior.envios();
+            if (envios >= 5) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de envios atingido. Aguarde a expiração.");
+            validarDominioEmail(email);
+            enviarCodigo(new CadastroRequest(req.nome(), email, passwordEncoder.encode(req.senha()), req.perfil()), sessao, envios);
         }
-        validarDominioEmail(email);
-        Usuario usuario = new Usuario();
-        usuario.setNome(req.nome());
-        usuario.setEmail(email);
-        usuario.setSenha(passwordEncoder.encode(req.senha()));
+        return new CadastroResponse(null, "Código enviado ao e-mail.");
+    }
+
+    private void enviarCodigo(CadastroRequest dados, jakarta.servlet.http.HttpSession sessao, int envios) {
+        if (resendKey.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Envio de e-mail ainda não configurado");
+        String codigo = String.format(java.util.Locale.ROOT, "%06d", random.nextInt(1000000));
         try {
-            Perfil perfil = Perfil.valueOf(req.perfil().trim().toUpperCase());
-            if (perfil != Perfil.OPERADOR && perfil != Perfil.SUPERVISOR) {
-                throw new IllegalArgumentException();
-            }
-            usuario.setPerfil(perfil);
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha Operador ou Supervisor");
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
+                    "from", emailFrom, "to", java.util.List.of(dados.email()), "subject", "FilaLivre - Código de verificação",
+                    "text", "Seu código é " + codigo + ". Válido por 10 minutos. Não compartilhe."));
+            var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.resend.com/emails"))
+                    .timeout(java.time.Duration.ofSeconds(10)).header("Authorization", "Bearer " + resendKey)
+                    .header("Content-Type", "application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString(json)).build();
+            var resp = mailClient.send(req, java.net.http.HttpResponse.BodyHandlers.discarding());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300)
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível enviar o código. Confira a configuração do remetente.");
+            long agora = System.currentTimeMillis();
+            sessao.setAttribute(PENDENTE, new Pendente(dados, passwordEncoder.encode(codigo), agora + 600000, agora, 0, envios + 1));
+        } catch (java.io.IOException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Serviço de e-mail indisponível");
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Envio interrompido");
         }
+    }
 
-        usuario = usuarioRepository.save(usuario);
+    private Pendente obterPendente(jakarta.servlet.http.HttpSession sessao) {
+        if (sessao == null || !(sessao.getAttribute(PENDENTE) instanceof Pendente p))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inicie o cadastro novamente");
+        return p;
+    }
 
-        autenticarESalvarSessao(new LoginRequest(usuario.getEmail(), req.senha()), request, response);
-        return new CadastroResponse(UsuarioResponse.de(usuario), "Conta criada.");
+    public CadastroResponse reenviarCodigo(HttpServletRequest request) {
+        var sessao = request.getSession(false);
+        obterPendente(sessao);
+        synchronized (sessao) {
+            var p = obterPendente(sessao);
+            long agora = System.currentTimeMillis();
+            if (agora - p.enviado() < 60000 || (p.envios() >= 5 && agora < p.expira()))
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Aguarde antes de reenviar");
+            enviarCodigo(p.dados(), sessao, agora >= p.expira() ? 0 : p.envios());
+        }
+        return new CadastroResponse(null, "Novo código enviado.");
+    }
+
+    @Transactional
+    public CadastroResponse confirmarCadastro(String codigo, HttpServletRequest request, HttpServletResponse response) {
+        var sessao = request.getSession(false);
+        obterPendente(sessao);
+        synchronized (sessao) {
+            var p = obterPendente(sessao);
+            if (System.currentTimeMillis() >= p.expira() || p.tentativas() >= 5)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código expirado ou limite atingido. Solicite outro.");
+            if (codigo == null || !codigo.matches("[0-9]{6}") || !passwordEncoder.matches(codigo, p.hash())) {
+                sessao.setAttribute(PENDENTE, new Pendente(p.dados(), p.hash(), p.expira(), p.enviado(), p.tentativas()+1, p.envios()));
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código inválido");
+            }
+            var dados = p.dados();
+            if (usuarioRepository.existsByEmailIgnoreCase(dados.email()))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
+            Usuario u = new Usuario();
+            u.setNome(dados.nome());
+            u.setEmail(dados.email());
+            u.setSenha(dados.senha());
+            u.setPerfil(Perfil.valueOf(dados.perfil()));
+            u = usuarioRepository.saveAndFlush(u);
+            sessao.removeAttribute(PENDENTE);
+            return new CadastroResponse(UsuarioResponse.de(u), "E-mail confirmado. Faça login.");
+        }
     }
 
     private void validarDominioEmail(String email) {

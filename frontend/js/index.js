@@ -156,10 +156,38 @@ formCadastro.addEventListener("submit", async (evento) => {
         perfil: document.getElementById("cad-perfil").value
       }
     });
-    const usuario = resultado.usuario;
-    salvarUsuario(usuario);
-    window.location.href = destinoPorPerfil(usuario.perfil);
+    document.getElementById("erro-verificacao").textContent = "";
+    document.getElementById("codigo-email").value = "";
+    document.getElementById("dialog-verificacao").showModal();
   } catch (e) {
     mostrarErro(e.message);
   }
 });
+
+const dialogVerificacao = document.getElementById("dialog-verificacao");
+const formVerificacao = document.getElementById("form-verificacao");
+const erroVerificacao = document.getElementById("erro-verificacao");
+document.getElementById("fechar-verificacao").onclick = () => dialogVerificacao.close();
+formVerificacao.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const botao = formVerificacao.querySelector('[type="submit"]');
+  botao.disabled = true;
+  try {
+    await apiFetch("/auth/verificar-email", {method:"POST", body:{codigo:document.getElementById("codigo-email").value}});
+    dialogVerificacao.close();
+    document.getElementById("login-email").value = document.getElementById("cad-email").value;
+    formCadastro.reset();
+    trocarAba("login");
+    mostrarSucesso("E-mail confirmado! Entre com sua senha.");
+  } catch(e) { erroVerificacao.textContent = e.message; }
+  finally { botao.disabled = false; }
+});
+document.getElementById("reenviar-codigo").onclick = async evento => {
+  evento.currentTarget.disabled = true;
+  const botao = evento.currentTarget;
+  try {
+    await apiFetch("/auth/reenviar-verificacao", {method:"POST"});
+    erroVerificacao.textContent = "Novo código enviado.";
+  } catch(e) { erroVerificacao.textContent = e.message; }
+  finally { botao.disabled = false; }
+};
