@@ -41,7 +41,7 @@ public class UsuarioController {
 
     @GetMapping
     public List<UsuarioResponse> listar() {
-        return usuarioRepository.findAll().stream().map(UsuarioResponse::de).toList();
+        return usuarioRepository.findAll().stream().filter(u -> !u.getEmail().endsWith("@deleted.invalid")).map(UsuarioResponse::de).toList();
     }
 
     @PostMapping
@@ -71,10 +71,25 @@ public class UsuarioController {
         if (usuario.getId().equals(logado.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Você não pode desativar a si mesmo");
         }
+        if (usuario.getEmail().endsWith("@deleted.invalid")) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário excluído");
         usuario.setAtivo(!usuario.isAtivo());
         usuario = usuarioRepository.save(usuario);
         auditoriaService.registrar(logado, null, usuario.isAtivo() ? "USUARIO_ATIVADO" : "USUARIO_DESATIVADO",
                 "Usuário " + usuario.getEmail());
         return UsuarioResponse.de(usuario);
+    }
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void excluir(@PathVariable Long id, @AuthenticationPrincipal Usuario logado) {
+        if (id.equals(logado.getId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Você não pode excluir sua própria conta");
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+        if (usuario.getEmail().endsWith("@deleted.invalid")) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário excluído");
+        usuario.setAtivo(false);
+        usuario.setEmail(java.util.UUID.randomUUID() + "@deleted.invalid");
+        usuario.setSenha(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+        usuarioRepository.save(usuario);
+        auditoriaService.registrar(logado, null, "USUARIO_EXCLUIDO", "Conta " + id + " excluída; histórico preservado");
     }
 }
