@@ -42,10 +42,12 @@ public class AuthService {
         this.auditoriaService = auditoriaService;
     }
 
-    @org.springframework.beans.factory.annotation.Value("${RESEND_API_KEY:}")
-    private String resendKey;
-    @org.springframework.beans.factory.annotation.Value("${EMAIL_FROM:onboarding@resend.dev}")
+    @org.springframework.beans.factory.annotation.Value("${BREVO_API_KEY:}")
+    private String brevoKey;
+    @org.springframework.beans.factory.annotation.Value("${BREVO_SENDER_EMAIL:}")
     private String emailFrom;
+    @org.springframework.beans.factory.annotation.Value("${BREVO_SENDER_NAME:FilaLivre}")
+    private String senderName;
     private final java.security.SecureRandom random = new java.security.SecureRandom();
     private final java.net.http.HttpClient mailClient = java.net.http.HttpClient.newBuilder()
             .connectTimeout(java.time.Duration.ofSeconds(5)).build();
@@ -72,18 +74,18 @@ public class AuthService {
     }
 
     private void enviarCodigo(CadastroRequest dados, jakarta.servlet.http.HttpSession sessao, int envios) {
-        if (resendKey.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Envio de e-mail ainda não configurado");
+        if (brevoKey.isBlank() || emailFrom.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Envio de e-mail ainda não configurado");
         String codigo = String.format(java.util.Locale.ROOT, "%06d", random.nextInt(1000000));
         try {
             String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
-                    "from", emailFrom, "to", java.util.List.of(dados.email()), "subject", "FilaLivre - Código de verificação",
-                    "text", "Seu código é " + codigo + ". Válido por 10 minutos. Não compartilhe."));
-            var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.resend.com/emails"))
-                    .timeout(java.time.Duration.ofSeconds(10)).header("Authorization", "Bearer " + resendKey)
+                    "sender", java.util.Map.of("email", emailFrom, "name", senderName), "to", java.util.List.of(java.util.Map.of("email", dados.email())), "subject", "FilaLivre - Código de verificação",
+                    "textContent", "Seu código é " + codigo + ". Válido por 10 minutos. Não compartilhe."));
+            var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(java.time.Duration.ofSeconds(10)).header("api-key", brevoKey)
                     .header("Content-Type", "application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString(json)).build();
             var resp = mailClient.send(req, java.net.http.HttpResponse.BodyHandlers.discarding());
             if (resp.statusCode() < 200 || resp.statusCode() >= 300)
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível enviar o código. Confira a configuração do remetente.");
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível enviar o código. Confira a configuração do remetente no Brevo.");
             long agora = System.currentTimeMillis();
             sessao.setAttribute(PENDENTE, new Pendente(dados, passwordEncoder.encode(codigo), agora + 600000, agora, 0, envios + 1));
         } catch (java.io.IOException ex) {
