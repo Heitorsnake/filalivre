@@ -37,6 +37,9 @@ class AuthFlowIntegrationTest {
 
     private static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>("postgres:18");
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.filalivre.service.EmailVerificationService verificacao;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -64,15 +67,28 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void iniciarCadastroNaoCriaContaAntesDaConfirmacao() throws Exception {
+        String email = "pendente-" + UUID.randomUUID() + "@example.com";
+        var cadastro = new CadastroRequest("Pendente", email, "Senha123", "OPERADOR");
+        mockMvc.perform(post("/api/auth/cadastro").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cadastro)))
+                .andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertFalse(usuarioRepository.existsByEmailIgnoreCase(email));
+        org.mockito.Mockito.verify(verificacao).iniciar(
+                org.mockito.ArgumentMatchers.eq(cadastro), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void cadastroCriaContaPersistenteEIniciaSessao() throws Exception {
         String email = "novo-" + UUID.randomUUID() + "@exemplo.com";
         String senha = "SenhaSegura123!";
         CadastroRequest cadastro = new CadastroRequest("Novo Operador", email, senha, "operador");
 
-        MvcResult resultado = mockMvc.perform(post("/api/auth/cadastro")
+        MvcResult resultado = mockMvc.perform(post("/api/auth/verificar-email")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(cadastro)))
+                        .content(objectMapper.writeValueAsString(Map.of("cadastro", cadastro, "codigo", "123456"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.email").value(email))
                 .andExpect(jsonPath("$.usuario.perfil").value("OPERADOR"))
@@ -114,7 +130,7 @@ class AuthFlowIntegrationTest {
         assertTrue(operador.pertenceAoMercado(mercado));
         org.junit.jupiter.api.Assertions.assertEquals(Perfil.SUPERVISOR, supervisor.getPerfil());
         org.junit.jupiter.api.Assertions.assertEquals(Perfil.OPERADOR, operador.getPerfil());
-        org.junit.jupiter.api.Assertions.assertEquals(6, caixaRepository.count());
+        org.junit.jupiter.api.Assertions.assertEquals(1, caixaRepository.findAllByMercadoIdAndAtivoTrueOrderByNumeroAsc(mercado.getId()).size());
     }
 
     @Test
@@ -122,24 +138,24 @@ class AuthFlowIntegrationTest {
         String email = "cadastro-" + UUID.randomUUID() + "@exemplo.com";
         CadastroRequest cadastro = new CadastroRequest("Operador", email, "SenhaSegura123!", "OPERADOR");
 
-        mockMvc.perform(post("/api/auth/cadastro")
+        mockMvc.perform(post("/api/auth/verificar-email")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(cadastro)))
+                        .content(objectMapper.writeValueAsString(Map.of("cadastro", cadastro, "codigo", "123456"))))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/auth/cadastro")
+        mockMvc.perform(post("/api/auth/verificar-email")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(cadastro)))
+                        .content(objectMapper.writeValueAsString(Map.of("cadastro", cadastro, "codigo", "123456"))))
                 .andExpect(status().isConflict());
 
         CadastroRequest cadastroAdmin = new CadastroRequest(
                 "Administrador indevido", "admin-" + email, "SenhaSegura123!", "ADMINISTRADOR");
-        mockMvc.perform(post("/api/auth/cadastro")
+        mockMvc.perform(post("/api/auth/verificar-email")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(cadastroAdmin)))
+                        .content(objectMapper.writeValueAsString(Map.of("cadastro", cadastroAdmin, "codigo", "123456"))))
                 .andExpect(status().isBadRequest());
     }
 
