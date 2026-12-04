@@ -40,10 +40,38 @@
       </div>
     </section>
 
+    <section class="secao" id="secao-acessos" data-geral="true">
+      <div class="secao-cabecalho"><div><h2>Relatório geral de visitas</h2>
+        <p>Acessos autenticados de todos os perfis do FilaLivre.</p></div></div>
+      <div class="cartao relatorio-cartao">
+        <form id="form-acessos" class="filtros-relatorio">
+          <div class="campo"><label for="acesso-inicio">Data inicial</label><input id="acesso-inicio" type="date" required></div>
+          <div class="campo"><label for="acesso-fim">Data final</label><input id="acesso-fim" type="date" required></div>
+          <button id="acesso-gerar" class="btn btn-azul" type="submit">Gerar relatório</button>
+        </form>
+        <div class="acoes-relatorio"><button id="acesso-exportar" type="button" class="btn btn-cinza" disabled>Exportar CSV (Excel)</button></div>
+        <p id="acesso-erro" class="mensagem-erro" role="alert"></p>
+        <div id="acesso-conteudo" hidden>
+          <div class="chips indicadores-relatorio">
+            <div class="chip"><div class="rotulo">Visitas (logins)</div><div class="valor" id="acesso-total">0</div></div>
+            <div class="chip"><div class="rotulo">Pessoas únicas</div><div class="valor" id="acesso-unicos">0</div></div>
+            <div class="chip"><div class="rotulo">Média diária</div><div class="valor" id="acesso-media-dia">0</div></div>
+            <div class="chip"><div class="rotulo">Média semanal (7 dias)</div><div class="valor" id="acesso-media-semana">0</div></div>
+            <div class="chip"><div class="rotulo">Média mensal (30 dias)</div><div class="valor" id="acesso-media-mes">0</div></div>
+          </div>
+          <p class="nota-relatorio">Cada login bem-sucedido conta como uma visita. Pessoas únicas não se repetem no período. As médias incluem dias sem acesso; semana e mês são equivalentes de 7 e 30 dias. Login não comprova jornada de trabalho.</p>
+          <div class="cartao grafico-cartao"><h3>Visitas por dia</h3><div id="acesso-grafico" class="relatorio-grafico"></div></div>
+          <h3>Acessos por usuário</h3>
+          <div class="cartao tabela-responsiva"><table class="tabela"><thead><tr><th>Nome</th><th>Perfil</th><th>Acessos</th><th>Dias ativos</th><th>Último acesso</th></tr></thead><tbody id="acesso-pessoas"></tbody></table></div>
+          <details><summary>Detalhamento diário</summary><div class="cartao tabela-responsiva"><table class="tabela"><thead><tr><th>Data</th><th>Visitas</th><th>Pessoas únicas</th></tr></thead><tbody id="acesso-dias"></tbody></table></div></details>
+        </div>
+      </div>
+    </section>
+
     <section class="secao" id="secao-relatorios">
       <div class="secao-cabecalho">
         <div>
-          <h2>Relatório de solicitações</h2>
+          <h2>Relatório operacional de solicitações</h2>
           <p>Consulte decisões e pedidos registados no período selecionado.</p>
         </div>
       </div>
@@ -190,6 +218,7 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/relatorios.js"></script>
+  <script src="js/acessos.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>
