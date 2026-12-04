@@ -95,6 +95,10 @@ public class SecurityConfig {
                                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
                                 return;
                             }
+                            var novo = org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(
+                                    atual.get(), null, atual.get().getAuthorities());
+                            novo.setDetails(auth.getDetails());
+                            context.setAuthentication(novo);
                         }
                         chain.doFilter(request, response);
                     }
