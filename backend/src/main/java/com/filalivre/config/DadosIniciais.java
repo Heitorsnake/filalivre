@@ -39,15 +39,22 @@ public class DadosIniciais {
                             Perfil.ADMINISTRADOR, passwordEncoder));
                 }
             }
-            if (caixaRepository.count() == 0) {
-                Mercado mercado = mercadoInicializacao != null
-                        ? mercadoInicializacao
-                        : mercadoRepository.findAll().stream().findFirst().orElse(null);
-                if (mercado != null) {
-                    for (int numero = 1; numero <= 6; numero++) {
-                        Caixa caixa = new Caixa();
-                        caixa.setNumero(numero);
-                        caixa.setMercado(mercado);
+            if (mercadoInicializacao != null) {
+                Long mercadoId = mercadoInicializacao.getId();
+                List<Caixa> caixas = caixaRepository.findAllByMercadoIdAndAtivoTrueOrderByNumeroAsc(mercadoId);
+                Usuario operador = usuarioRepository.findByEmailIgnoreCase("operador@filalivre.com").orElseThrow();
+                Caixa manter = caixas.stream().filter(c -> c.estaEmAtendimentoPor(operador)).findFirst()
+                        .orElseGet(() -> caixas.stream().filter(c -> c.getOperador() == null).findFirst().orElse(null));
+                if (manter == null) {
+                    manter = new Caixa();
+                    manter.setNumero(caixaRepository.findTopByOrderByNumeroDesc().map(Caixa::getNumero).orElse(0) + 1);
+                    manter.setMercado(mercadoInicializacao);
+                    caixaRepository.save(manter);
+                }
+                for (Caixa caixa : caixas) {
+                    if (!caixa.getId().equals(manter.getId()) && caixa.getOperador() == null
+                            && caixa.getStatus() == com.filalivre.model.StatusCaixa.NORMAL) {
+                        caixa.setAtivo(false);
                         caixaRepository.save(caixa);
                     }
                 }
