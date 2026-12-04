@@ -146,6 +146,9 @@ formLogin.addEventListener("submit", async (evento) => {
 formCadastro.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   limparErro();
+  const botao = formCadastro.querySelector('button[type="submit"]');
+  if (botao.disabled) return;
+  botao.disabled = true;
   try {
     const resultado = await apiFetch("/auth/cadastro", {
       method: "POST",
@@ -162,5 +165,7 @@ formCadastro.addEventListener("submit", async (evento) => {
     mostrarSucesso(resultado.mensagem || "Conta criada com sucesso! Entre com sua senha.");
   } catch (e) {
     mostrarErro(e.message);
+  } finally {
+    botao.disabled = false;
   }
 });

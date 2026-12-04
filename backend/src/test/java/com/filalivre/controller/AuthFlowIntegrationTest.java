@@ -64,7 +64,7 @@ class AuthFlowIntegrationTest {
 
     @Test
     void cadastroCriaContaPersistenteEPermiteLogin() throws Exception {
-        String email = "novo-" + UUID.randomUUID() + "@gmail.com";
+        String email = "novo-" + UUID.randomUUID() + "@example.invalid";
         String senha = "SenhaSegura123!";
         CadastroRequest cadastro = new CadastroRequest("Novo Operador", email, senha, "operador");
 
@@ -117,7 +117,7 @@ class AuthFlowIntegrationTest {
 
     @Test
     void cadastroRejeitaPerfilPrivilegiadoEEmailDuplicado() throws Exception {
-        String email = "cadastro-" + UUID.randomUUID() + "@gmail.com";
+        String email = "cadastro-" + UUID.randomUUID() + "@example.invalid";
         CadastroRequest cadastro = new CadastroRequest("Operador", email, "SenhaSegura123!", "OPERADOR");
 
         mockMvc.perform(post("/api/auth/cadastro")
