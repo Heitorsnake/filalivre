@@ -23,8 +23,9 @@ function formatarDataHoraRelatorio(valor) {
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
-    minute: "2-digit"
-  }).format(new Date(valor));
+    minute: "2-digit",
+  timeZone: FUSO_BRASILIA
+  }).format(instanteBrasilia(valor));
 }
 
 function textoEstadoSolicitacao(status) {
@@ -236,11 +237,8 @@ function imprimirRelatorio() {
   if (relatorioAtual) window.print();
 }
 
-const hoje = new Date();
-const inicioPadrao = new Date(hoje);
-inicioPadrao.setDate(hoje.getDate() - 29);
-document.getElementById("relatorio-inicio").value = dataLocalISO(inicioPadrao);
-document.getElementById("relatorio-fim").value = dataLocalISO(hoje);
+document.getElementById("relatorio-inicio").value = diaBrasiliaAnterior(29);
+document.getElementById("relatorio-fim").value = diaBrasilia();
 formRelatorio.addEventListener("submit", carregarRelatorio);
 document.getElementById("btn-relatorio-excel").addEventListener("click", exportarCsv);
 document.getElementById("btn-relatorio-pdf").addEventListener("click", imprimirRelatorio);
