@@ -15,18 +15,9 @@
       <strong id="nome-usuario"></strong>
       <span class="perfil-badge">Operador</span>
     </div>
-    <button class="btn btn-sair btn-pequeno" onclick="sair()">Sair</button>
-    <div class="idioma-controle" role="group" aria-label="Idioma">
-      <button type="button" class="idioma-opcao" data-idioma="pt-BR" aria-label="Português" aria-pressed="false" title="Português">🇧🇷</button>
-      <button type="button" class="idioma-opcao" data-idioma="es" aria-label="Español" aria-pressed="false" title="Español">🇪🇸</button>
-      <button type="button" class="idioma-opcao" data-idioma="en-US" aria-label="English" aria-pressed="false" title="English">🇺🇸</button>
-      <button type="button" class="tema-opcao" data-theme-toggle aria-label="Ativar modo claro" aria-pressed="false" title="Ativar modo claro">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
-        </svg>
-      </button>
-    </div>
+    <button type="button" id="abrir-configuracoes" class="config-engrenagem" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-controls="dialog-configuracoes" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2h2l.7 3a8 8 0 0 1 1.8 1l2.9-.9 2 3.5-2.2 2.1a8 8 0 0 1 0 2.6l2.2 2.1-2 3.5-2.9-.9a8 8 0 0 1-1.8 1L14 22h-4l-.7-3a8 8 0 0 1-1.8-1l-2.9.9-2-3.5 2.2-2.1a8 8 0 0 1 0-2.6L2.6 8.6l2-3.5 2.9.9a8 8 0 0 1 1.8-1L10 2Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
   </header>
 
   <main class="conteudo">
@@ -146,9 +137,24 @@
     </form>
   </dialog>
 
+  <dialog id="dialog-configuracoes" class="config-dialog" aria-labelledby="config-titulo">
+    <header class="config-cabecalho"><div><h2 id="config-titulo" data-config-texto="0">Configurações</h2><p data-config-texto="1">Personalize sua experiência neste dispositivo.</p></div><button type="button" id="fechar-configuracoes" class="config-engrenagem" aria-label="Fechar">×</button></header>
+    <section class="config-grupo">
+      <h3 data-config-texto="2">Aparência</h3>
+      <div class="config-linha"><label for="config-tema" data-config-texto="3">Tema</label><select id="config-tema"><option value="escuro" data-config-texto="4">Escuro</option><option value="claro" data-config-texto="5">Claro</option></select></div>
+      <div class="config-linha"><label for="config-idioma" data-config-texto="6">Idioma</label><select id="config-idioma"><option value="pt-BR">Português</option><option value="es">Español</option><option value="en-US">English</option></select></div>
+      <div class="config-linha"><label for="config-densidade" data-config-texto="7">Densidade</label><select id="config-densidade"><option value="normal" data-config-texto="8">Confortável</option><option value="compacta" data-config-texto="9">Compacta</option></select></div>
+      <div class="config-linha"><label for="config-movimento" data-config-texto="10">Reduzir animações</label><input id="config-movimento" type="checkbox" class="config-switch" role="switch"></div>
+      <div class="config-linha"><div><label for="config-economia" data-config-texto="11">Modo econômico</label><p id="config-economia-descricao" data-config-texto="12">Reduz atualizações secundárias em segundo plano. Alertas operacionais continuam ativos.</p></div><input id="config-economia" type="checkbox" class="config-switch" role="switch" aria-describedby="config-economia-descricao"></div>
+    </section>
+    <section class="config-grupo"><h3 data-config-texto="13">Conta</h3><div class="config-identidade"><strong id="config-nome"></strong><span id="config-perfil"></span></div><button class="btn btn-sair" id="config-sair" type="button" data-config-texto="16">Sair da conta</button></section>
+    <footer class="config-rodape"><button type="button" class="btn btn-sair" id="config-restaurar" data-config-texto="15">Restaurar padrões</button></footer>
+  </dialog>
+
   <script src="js/i18n.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/configuracoes.js"></script>
   <script src="js/caixa.js"></script>
 </body>
 </html>
