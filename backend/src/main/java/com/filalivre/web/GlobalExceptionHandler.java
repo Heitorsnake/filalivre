@@ -50,6 +50,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("erro", "Recurso não encontrado"));
     }
 
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Map<String, String>> requisicaoInvalida(Exception ex) {
+        return ResponseEntity.badRequest().body(Map.of("erro", "Dados da requisição inválidos"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> erroGeral(Exception ex) {
         log.error("Erro interno não tratado", ex);
