@@ -874,3 +874,33 @@ dialog.config-dialog { position:fixed; inset:0; margin:auto; width:min(500px,cal
   #codigo-compartilhar:not([hidden]) { font-weight: 600; }
   .logo, .chip .valor, .total-grande, .caixa-numero { letter-spacing: -.02em; }
 }
+
+/* Light theme: high-contrast foregrounds, without heavier typography. */
+@media screen {
+  :root[data-tema="claro"] {
+    --texto: #172033;
+    --texto-fraco: #37465a;
+    --verde: #166534;
+    --amarelo: #854d0e;
+    --laranja: #9a3412;
+    --azul: #1d4ed8;
+    --vermelho: #b91c1c;
+    --roxo: #6334a4;
+    --border: #b9c6d6;
+  }
+  :root[data-tema="claro"] .btn { color: var(--texto); }
+  :root[data-tema="claro"] .btn-verde,
+  :root[data-tema="claro"] .aba.ativa { background: #22c55e; color: #062b18; }
+  :root[data-tema="claro"] .btn-amarelo { background: #eab308; color: #332600; }
+  :root[data-tema="claro"] .btn-azul,
+  :root[data-tema="claro"] .btn-vermelho { color: #fff; }
+  :root[data-tema="claro"] .btn-sair { color: var(--texto-fraco); }
+  :root[data-tema="claro"] :is(input, textarea)::placeholder { color: #475569; opacity: 1; }
+  :root[data-tema="claro"] :is(.campo input, .campo select, .campo textarea, .config-linha select) { border-color: #718096; }
+  :root[data-tema="claro"] .idioma-opcao { opacity: 1; }
+  :root[data-tema="claro"] .status-SOLICITACAO,
+  :root[data-tema="claro"] .status-APROVACAO { animation: none; }
+  :root[data-tema="claro"] .status-APROVACAO { color: #1e40af; }
+  :root[data-tema="claro"] .sol-tipo { color: #51258b; }
+  :root[data-tema="claro"] .btn:disabled { opacity: 1; background: #e2e8f0; color: #475569; }
+}
