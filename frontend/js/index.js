@@ -143,23 +143,72 @@ formLogin.addEventListener("submit", async (evento) => {
   }
 });
 
-formCadastro.addEventListener("submit", async (evento) => {
-  evento.preventDefault();
-  limparErro();
-  try {
-    const resultado = await apiFetch("/auth/cadastro", {
-      method: "POST",
-      body: {
-        nome: document.getElementById("cad-nome").value.trim(),
-        email: document.getElementById("cad-email").value.trim(),
-        senha: document.getElementById("cad-senha").value,
-        perfil: document.getElementById("cad-perfil").value
-      }
-    });
-    const usuario = resultado.usuario;
-    salvarUsuario(usuario);
-    window.location.href = destinoPorPerfil(usuario.perfil);
-  } catch (e) {
-    mostrarErro(e.message);
+const dialog = document.createElement("dialog");
+dialog.setAttribute("aria-labelledby", "titulo-verificacao");
+dialog.className = "config-dialog";
+dialog.innerHTML = `<h2 id="titulo-verificacao">Verifique seu e-mail</h2>
+<p style="margin:12px 0">Digite o código de 6 dígitos enviado para <strong id="destino-verificacao"></strong>.</p>
+<form id="form-verificacao"><div class="campo"><label for="codigo-verificacao">Código de verificação</label>
+<input id="codigo-verificacao" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required style="text-align:center;font-size:1.5rem;letter-spacing:.45em"></div>
+<div class="mensagem-erro" id="erro-verificacao" role="alert"></div>
+<button class="btn btn-verde" type="submit" style="width:100%">Verificar e-mail</button>
+<div class="dialog-acoes"><button type="button" class="btn btn-cinza" id="reenviar-verificacao">Reenviar código</button><button type="button" class="btn btn-cinza" id="alterar-email">Alterar e-mail</button></div></form>`;
+document.body.append(dialog);
+let cadastroPendente = null;
+let timer = null;
+const reenviar = dialog.querySelector("#reenviar-verificacao");
+const aviso = dialog.querySelector("#erro-verificacao");
+const codigo = dialog.querySelector("#codigo-verificacao");
+function esperaReenvio() {
+  clearInterval(timer);
+  const fim = Date.now() + 60000;
+  function atualizar() {
+    const segundos = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    reenviar.disabled = segundos > 0;
+    reenviar.textContent = segundos ? "Reenviar em " + segundos + "s" : "Reenviar código";
+    if (!segundos) clearInterval(timer);
   }
+  atualizar(); timer = setInterval(atualizar, 500);
+}
+function erroVerificacao(e) { aviso.textContent = e.message; aviso.style.display = "block"; }
+formCadastro.addEventListener("submit", async evento => {
+  evento.preventDefault(); limparErro();
+  const botao = formCadastro.querySelector('[type="submit"]');
+  botao.disabled = true;
+  try {
+    cadastroPendente = {
+      nome: document.getElementById("cad-nome").value.trim(),
+      email: document.getElementById("cad-email").value.trim(),
+      senha: document.getElementById("cad-senha").value,
+      perfil: document.getElementById("cad-perfil").value
+    };
+    await apiFetch("/auth/cadastro", {method:"POST",body:cadastroPendente});
+    dialog.querySelector("#destino-verificacao").textContent = cadastroPendente.email;
+    aviso.style.display = "none"; codigo.value = "";
+    dialog.showModal(); codigo.focus(); esperaReenvio();
+  } catch(e) { cadastroPendente = null; mostrarErro(e.message); }
+  finally { botao.disabled = false; }
 });
+dialog.querySelector("#form-verificacao").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  if (!cadastroPendente) return;
+  const botao = evento.target.querySelector('[type="submit"]');
+  botao.disabled = true; aviso.style.display = "none";
+  try {
+    const resultado = await apiFetch("/auth/verificar-email", {method:"POST",body:{cadastro:cadastroPendente,codigo:codigo.value}});
+    cadastroPendente = null;
+    salvarUsuario(resultado.usuario);
+    window.location.href = destinoPorPerfil(resultado.usuario.perfil);
+  } catch(e) { erroVerificacao(e); }
+  finally { botao.disabled = false; }
+});
+reenviar.addEventListener("click", async () => {
+  if (!cadastroPendente) return;
+  reenviar.disabled = true;
+  try {
+    await apiFetch("/auth/reenviar-verificacao", {method:"POST",body:cadastroPendente});
+    codigo.value = ""; aviso.style.display = "none"; esperaReenvio();
+  } catch(e) { erroVerificacao(e); reenviar.disabled = false; }
+});
+dialog.querySelector("#alterar-email").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => { cadastroPendente = null; clearInterval(timer); codigo.value = ""; document.getElementById("cad-email").focus(); });
