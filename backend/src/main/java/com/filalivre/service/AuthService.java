@@ -133,7 +133,11 @@ public class AuthService {
             securityContextRepository.saveContext(context, request, response);
 
             Usuario usuario = (Usuario) authentication.getPrincipal();
-            auditoriaService.registrar(usuario, null, "LOGIN", "Usuário autenticado");
+            String detalhe = "Usuário autenticado";
+            if (usuario.getPerfil() == Perfil.OPERADOR && usuario.getMercadoId() != null) {
+                detalhe += " | operador mercado=" + usuario.getMercadoId();
+            }
+            auditoriaService.registrar(usuario, null, "LOGIN", detalhe);
             return UsuarioResponse.de(usuario);
         } catch (org.springframework.security.core.AuthenticationException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos");
