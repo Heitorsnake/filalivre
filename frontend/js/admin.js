@@ -19,6 +19,7 @@ const rotulosAcao = {
   USUARIO_CRIADO: "Usuário criado",
   USUARIO_ATIVADO: "Usuário ativado",
   USUARIO_DESATIVADO: "Usuário desativado",
+  USUARIO_EXCLUIDO: "Usuário excluído",
   SOLICITACAO_CRIADA: "Solicitação criada",
   SOLICITACAO_APROVADA: "Solicitação aprovada",
   SOLICITACAO_RECUSADA: "Solicitação recusada"
@@ -76,9 +77,26 @@ async function carregarUsuarios() {
         <td data-label="E-mail">${escapar(item.email)}</td>
         <td data-label="Perfil"><span class="perfil-badge">${rotulosPerfil[item.perfil] || item.perfil}</span></td>
         <td data-label="Status">${item.ativo ? "Ativo" : "Inativo"}</td>
-        <td data-label="Ação"><button class="btn btn-cinza btn-pequeno" data-usuario="${item.id}">${item.ativo ? "Desativar" : "Ativar"}</button></td>
+        <td data-label="Ação"><div class="dialog-acoes"><button class="btn btn-cinza btn-pequeno" data-usuario="${item.id}" ${String(item.id) === String(usuario.id) ? "disabled" : ""}>${item.ativo ? "Desativar" : "Ativar"}</button><button class="btn btn-vermelho btn-pequeno" data-apagar-usuario="${item.id}" ${String(item.id) === String(usuario.id) ? 'disabled title="Você não pode apagar a própria conta"' : ""}>Apagar</button></div></td>
       </tr>`).join("");
 
+    document.querySelectorAll("[data-apagar-usuario]").forEach(botao => {
+      botao.addEventListener("click", async () => {
+        if (String(botao.dataset.apagarUsuario) === String(usuario.id)) return;
+        if (!confirm("Apagar esta conta permanentemente? O histórico será preservado. Esta ação não pode ser desfeita.")) return;
+        botao.disabled = true;
+        try {
+          await apiFetch(`/usuarios/${botao.dataset.apagarUsuario}`, { method: "DELETE" });
+          mostrarToast("Conta apagada com sucesso", "verde");
+          await carregarUsuarios();
+          carregarHistorico();
+          carregarCaixas();
+        } catch (erro) {
+          mostrarToast(erro.message, "vermelho");
+          botao.disabled = false;
+        }
+      });
+    });
     document.querySelectorAll("[data-usuario]").forEach(botao => {
       botao.addEventListener("click", async () => {
         try {

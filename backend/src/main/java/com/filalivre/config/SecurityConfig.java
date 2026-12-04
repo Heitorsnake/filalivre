@@ -76,12 +76,32 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    CorsConfigurationSource corsConfigurationSource,
                                                    CookieCsrfTokenRepository csrfTokenRepository,
-                                                   SecurityContextRepository securityContextRepository) throws Exception {
+                                                   SecurityContextRepository securityContextRepository,
+                                                   com.filalivre.repository.UsuarioRepository usuarios) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
                 .headers(headers -> headers.frameOptions(frame -> frame.deny()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .addFilterBefore(new org.springframework.web.filter.OncePerRequestFilter() {
+                    @Override
+                    protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,
+                            jakarta.servlet.http.HttpServletResponse response,
+                            jakarta.servlet.FilterChain chain) throws jakarta.servlet.ServletException, java.io.IOException {
+                        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                        if (request.getServletPath().startsWith("/api/") && authentication != null
+                                && authentication.getPrincipal() instanceof com.filalivre.model.Usuario usuario
+                                && usuarios.findById(usuario.getId()).filter(u -> u.isAtivo()
+                                    && u.getEmail().equals(usuario.getEmail())).isEmpty()) {
+                            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                            var session = request.getSession(false);
+                            if (session != null) session.invalidate();
+                            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                            return;
+                        }
+                        chain.doFilter(request, response);
+                    }
+                }, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/cadastro",

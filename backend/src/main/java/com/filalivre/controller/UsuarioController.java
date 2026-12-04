@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,7 +42,7 @@ public class UsuarioController {
 
     @GetMapping
     public List<UsuarioResponse> listar() {
-        return usuarioRepository.findAll().stream().map(UsuarioResponse::de).toList();
+        return usuarioRepository.findAll().stream().filter(u -> !u.getEmail().startsWith("deleted:")).map(UsuarioResponse::de).toList();
     }
 
     @PostMapping
@@ -68,6 +69,9 @@ public class UsuarioController {
     public UsuarioResponse alternarAtivo(@PathVariable Long id, @AuthenticationPrincipal Usuario logado) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+        if (usuario.getEmail().startsWith("deleted:")) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado");
+        }
         if (usuario.getId().equals(logado.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Você não pode desativar a si mesmo");
         }
@@ -76,5 +80,24 @@ public class UsuarioController {
         auditoriaService.registrar(logado, null, usuario.isAtivo() ? "USUARIO_ATIVADO" : "USUARIO_DESATIVADO",
                 "Usuário " + usuario.getEmail());
         return UsuarioResponse.de(usuario);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void apagar(@PathVariable Long id, @AuthenticationPrincipal Usuario logado) {
+        if (id.equals(logado.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Você não pode apagar a própria conta");
+        }
+        Usuario usuario = usuarioRepository.findById(id)
+                .filter(u -> !u.getEmail().startsWith("deleted:"))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+        // Preserve foreign keys and historical records without retaining login credentials.
+        usuario.setAtivo(false);
+        usuario.setNome("Usuário excluído #" + id);
+        usuario.setEmail("deleted:" + java.util.UUID.randomUUID());
+        usuario.setSenha(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+        usuarioRepository.save(usuario);
+        auditoriaService.registrar(logado, null, "USUARIO_EXCLUIDO", "Conta #" + id + " excluída");
     }
 }
