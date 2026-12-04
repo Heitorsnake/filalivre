@@ -340,4 +340,10 @@ async function atualizarTudo() {
   }
 })();
 
-setInterval(carregarCaixas, 3000);
+let consultaPeriodicaEmAndamento = false;
+setInterval(async () => {
+  if (consultaPeriodicaEmAndamento) return;
+  consultaPeriodicaEmAndamento = true;
+  try { await carregarCaixas(); }
+  finally { consultaPeriodicaEmAndamento = false; }
+}, 3000);
