@@ -16,6 +16,7 @@ const rotulosPerfil = {
 
 const rotulosAcao = {
   LOGIN: "Login",
+  USUARIO_EXCLUIDO: "Usuário excluído",
   USUARIO_CRIADO: "Usuário criado",
   USUARIO_ATIVADO: "Usuário ativado",
   USUARIO_DESATIVADO: "Usuário desativado",
@@ -76,9 +77,20 @@ async function carregarUsuarios() {
         <td data-label="E-mail">${escapar(item.email)}</td>
         <td data-label="Perfil"><span class="perfil-badge">${rotulosPerfil[item.perfil] || item.perfil}</span></td>
         <td data-label="Status">${item.ativo ? "Ativo" : "Inativo"}</td>
-        <td data-label="Ação"><button class="btn btn-cinza btn-pequeno" data-usuario="${item.id}">${item.ativo ? "Desativar" : "Ativar"}</button></td>
+        <td data-label="Ação">${item.id === usuario.id ? "Sua conta" : `<div class="dialog-acoes"><button class="btn btn-cinza btn-pequeno" data-usuario="${item.id}">${item.ativo ? "Desativar" : "Ativar"}</button><button class="btn btn-vermelho btn-pequeno" data-excluir-usuario="${item.id}">Excluir</button></div>`}</td>
       </tr>`).join("");
 
+    document.querySelectorAll("[data-excluir-usuario]").forEach(botao => {
+      botao.addEventListener("click", async () => {
+        if (!confirm("Excluir esta conta permanentemente? O histórico operacional será preservado.")) return;
+        botao.disabled = true;
+        try {
+          await apiFetch(`/usuarios/${botao.dataset.excluirUsuario}`, {method:"DELETE"});
+          mostrarToast("Conta excluída", "verde");
+          carregarUsuarios(); carregarHistorico();
+        } catch(e) { mostrarToast(e.message,"vermelho"); botao.disabled = false; }
+      });
+    });
     document.querySelectorAll("[data-usuario]").forEach(botao => {
       botao.addEventListener("click", async () => {
         try {
