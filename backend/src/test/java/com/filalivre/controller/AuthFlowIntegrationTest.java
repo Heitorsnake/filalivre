@@ -29,7 +29,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest(properties = "filalivre.dados-iniciais.demo=true")
 @AutoConfigureMockMvc
@@ -64,23 +63,22 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
-    void cadastroCriaContaPersistenteEIniciaSessao() throws Exception {
-        String email = "novo-" + UUID.randomUUID() + "@exemplo.com";
+    void cadastroCriaContaPersistenteEPermiteLogin() throws Exception {
+        String email = "novo-" + UUID.randomUUID() + "@gmail.com";
         String senha = "SenhaSegura123!";
         CadastroRequest cadastro = new CadastroRequest("Novo Operador", email, senha, "operador");
 
-        MvcResult resultado = mockMvc.perform(post("/api/auth/cadastro")
+        mockMvc.perform(post("/api/auth/cadastro")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(cadastro)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.email").value(email))
-                .andExpect(jsonPath("$.usuario.perfil").value("OPERADOR"))
-                .andReturn();
+                .andExpect(jsonPath("$.usuario.perfil").value("OPERADOR"));
 
         Usuario salvo = usuarioRepository.findByEmailIgnoreCase(email).orElseThrow();
         assertTrue(passwordEncoder.matches(senha, salvo.getSenha()));
-        MockHttpSession sessao = (MockHttpSession) resultado.getRequest().getSession(false);
+        MockHttpSession sessao = login(email, senha);
         assertNotNull(sessao);
 
         mockMvc.perform(get("/api/auth/eu").session(sessao))
@@ -119,7 +117,7 @@ class AuthFlowIntegrationTest {
 
     @Test
     void cadastroRejeitaPerfilPrivilegiadoEEmailDuplicado() throws Exception {
-        String email = "cadastro-" + UUID.randomUUID() + "@exemplo.com";
+        String email = "cadastro-" + UUID.randomUUID() + "@gmail.com";
         CadastroRequest cadastro = new CadastroRequest("Operador", email, "SenhaSegura123!", "OPERADOR");
 
         mockMvc.perform(post("/api/auth/cadastro")

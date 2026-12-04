@@ -104,8 +104,7 @@ public class SecurityConfig {
                 }, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/cadastro",
-                            "/api/auth/verificar-email", "/api/auth/reenviar-verificacao").permitAll()
+                        .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/cadastro").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(exceptions -> exceptions
