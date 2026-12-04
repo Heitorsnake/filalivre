@@ -48,7 +48,6 @@ public class AuthService {
         if (usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
         }
-        validarDominioEmail(email);
         Usuario usuario = new Usuario();
         usuario.setNome(req.nome());
         usuario.setEmail(email);
@@ -67,103 +66,6 @@ public class AuthService {
 
         autenticarESalvarSessao(new LoginRequest(usuario.getEmail(), req.senha()), request, response);
         return new CadastroResponse(UsuarioResponse.de(usuario), "Conta criada.");
-    }
-
-    private void validarDominioEmail(String email) {
-        String dominio;
-        try {
-            dominio = java.net.IDN.toASCII(email.substring(email.lastIndexOf('@') + 1),
-                    java.net.IDN.USE_STD3_ASCII_RULES);
-            if (!dominio.contains(".") || dominio.endsWith(".")) {
-                throw new IllegalArgumentException();
-            }
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Domínio de e-mail inválido");
-        }
-        java.util.Hashtable<String, String> env = new java.util.Hashtable<>();
-        env.put(javax.naming.Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.dns.DnsContextFactory");
-        env.put(javax.naming.Context.PROVIDER_URL, "dns:");
-        env.put("com.sun.jndi.dns.timeout.initial", "1500");
-        env.put("com.sun.jndi.dns.timeout.retries", "1");
-        javax.naming.directory.DirContext dns = null;
-        try {
-            dns = new javax.naming.directory.InitialDirContext(env);
-            var registros = dns.getAttributes(dominio + ".", new String[]{"MX"});
-            var mx = registros.get("MX");
-            if (mx != null && mx.size() > 0) {
-                boolean aceitaEmail = false;
-                for (int i = 0; i < mx.size(); i++) {
-                    String destino = mx.get(i).toString().trim();
-                    String host = destino.substring(destino.lastIndexOf(' ') + 1);
-                    if (!host.equals(".")) aceitaEmail = true;
-                }
-                if (aceitaEmail) return;
-            } else {
-                var enderecos = dns.getAttributes(dominio + ".", new String[]{"A", "AAAA"});
-                if (enderecos.get("A") != null || enderecos.get("AAAA") != null) return;
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O domínio informado não aceita e-mails");
-        } catch (javax.naming.NameNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O domínio do e-mail não existe");
-        } catch (javax.naming.NamingException ex) {
-            validarDominioViaHttps(dominio);
-        } finally {
-            if (dns != null) {
-                try { dns.close(); } catch (javax.naming.NamingException ignored) { }
-            }
-        }
-    }
-
-    // HTTPS fallback when the hosting network cannot complete a DNS query.
-    private void validarDominioViaHttps(String dominio) {
-        try {
-            var client = java.net.http.HttpClient.newBuilder()
-                    .connectTimeout(java.time.Duration.ofSeconds(3)).build();
-            var mx = consultarDnsHttps(client, dominio, "MX");
-            boolean temMx = false;
-            for (var registro : mx.path("Answer")) {
-                if (registro.path("type").asInt() == 15) {
-                    temMx = true;
-                    String valor = registro.path("data").asText().trim();
-                    String host = valor.substring(valor.lastIndexOf(' ') + 1);
-                    if (!host.isBlank() && !host.equals(".")) return;
-                }
-            }
-            if (!temMx) {
-                for (String tipo : new String[]{"A", "AAAA"}) {
-                    var resposta = consultarDnsHttps(client, dominio, tipo);
-                    int numero = tipo.equals("A") ? 1 : 28;
-                    for (var registro : resposta.path("Answer")) {
-                        if (registro.path("type").asInt() == numero) return;
-                    }
-                }
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O domínio informado não aceita e-mails");
-        } catch (java.io.IOException ex) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Não foi possível validar o domínio do e-mail. Tente novamente.");
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Validação de e-mail interrompida. Tente novamente.");
-        }
-    }
-
-    private com.fasterxml.jackson.databind.JsonNode consultarDnsHttps(
-            java.net.http.HttpClient client, String dominio, String tipo)
-            throws java.io.IOException, InterruptedException {
-        var uri = java.net.URI.create("https://dns.google/resolve?name="
-                + java.net.URLEncoder.encode(dominio, java.nio.charset.StandardCharsets.UTF_8)
-                + "&type=" + tipo);
-        var req = java.net.http.HttpRequest.newBuilder(uri)
-                .timeout(java.time.Duration.ofSeconds(4)).GET().build();
-        var resposta = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
-        if (resposta.statusCode() != 200) throw new java.io.IOException("DNS HTTP indisponível");
-        var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(resposta.body());
-        int status = json.path("Status").asInt(-1);
-        if (status == 3) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O domínio do e-mail não existe");
-        if (status != 0) throw new java.io.IOException("Falha DNS");
-        return json;
     }
 
     public UsuarioResponse login(LoginRequest req, HttpServletRequest request, HttpServletResponse response) {
