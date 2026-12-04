@@ -26,6 +26,20 @@ public class EmailVerificationService {
     private final UsuarioRepository usuarios;
     private final String apiKey;
     private final String from;
+    // Bounded, process-local limits supplement the session cooldown.
+    private final java.util.LinkedHashMap<String, Janela> limites = new java.util.LinkedHashMap<>();
+    private record Janela(long inicio, int envios) {}
+
+    private synchronized void limitar(String chave, long agora, int maximo) {
+        limites.entrySet().removeIf(e -> agora - e.getValue().inicio() >= 3600000);
+        Janela anterior = limites.get(chave);
+        if (anterior == null && limites.size() >= 20000)
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Limite temporário de verificações. Tente novamente.");
+        if (anterior != null && anterior.envios() >= maximo)
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de envios atingido. Tente novamente mais tarde.");
+        limites.put(chave, anterior == null ? new Janela(agora, 1) : new Janela(anterior.inicio(), anterior.envios() + 1));
+    }
+
     private record Challenge(String email, String hash, long issued, int attempts) {}
 
     public EmailVerificationService(ObjectMapper mapper, PasswordEncoder encoder, UsuarioRepository usuarios,
@@ -48,6 +62,8 @@ public class EmailVerificationService {
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Aguarde 60 segundos antes de solicitar outro código.");
             if (apiKey.isBlank() || from.isBlank())
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Envio de e-mail ainda não configurado.");
+            limitar("email:" + email, now, 5);
+            limitar("global", now, 100);
             String code = String.format(Locale.ROOT, "%06d", random.nextInt(1000000));
             session.setAttribute(KEY, new Challenge(email, encoder.encode(code), now, 0));
             try {
