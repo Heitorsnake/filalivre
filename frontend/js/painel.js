@@ -301,5 +301,25 @@ function piscarTitulo(ativar) {
 carregarResumo();
 carregarPendentes().then(carregarCaixas).then(carregarHistorico);
 
-setInterval(() => { carregarPendentes(); carregarCaixas(); }, 3000);
-setInterval(() => { carregarResumo(); carregarHistorico(); }, 8000);
+let atualizandoOperacao = false;
+let atualizandoResumo = false;
+let ultimoResumo = 0;
+setInterval(async () => {
+  if (atualizandoOperacao) return;
+  atualizandoOperacao = true;
+  try { await Promise.all([carregarPendentes(), carregarCaixas()]); }
+  finally { atualizandoOperacao = false; }
+}, 3000);
+async function atualizarResumoPeriodico() {
+  const economia = document.documentElement.dataset.economia === "true";
+  if (atualizandoResumo || (economia && document.hidden) ||
+      Date.now() - ultimoResumo < (economia ? 24000 : 8000)) return;
+  atualizandoResumo = true;
+  ultimoResumo = Date.now();
+  try { await Promise.all([carregarResumo(), carregarHistorico()]); }
+  finally { atualizandoResumo = false; }
+}
+setInterval(atualizarResumoPeriodico, 8000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { ultimoResumo = 0; atualizarResumoPeriodico(); }
+});
