@@ -76,8 +76,29 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    CorsConfigurationSource corsConfigurationSource,
                                                    CookieCsrfTokenRepository csrfTokenRepository,
-                                                   SecurityContextRepository securityContextRepository) throws Exception {
+                                                   SecurityContextRepository securityContextRepository,
+                                                   com.filalivre.repository.UsuarioRepository usuarios) throws Exception {
         http
+                .addFilterBefore(new org.springframework.web.filter.OncePerRequestFilter() {
+                    @Override
+                    protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,
+                            HttpServletResponse response, jakarta.servlet.FilterChain chain)
+                            throws jakarta.servlet.ServletException, java.io.IOException {
+                        var context = org.springframework.security.core.context.SecurityContextHolder.getContext();
+                        var auth = context.getAuthentication();
+                        if (auth != null && auth.getPrincipal() instanceof com.filalivre.model.Usuario u) {
+                            var atual = usuarios.findById(u.getId());
+                            if (atual.isEmpty() || !atual.get().isAtivo() || !atual.get().getEmail().equals(u.getEmail())) {
+                                org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                                var session = request.getSession(false);
+                                if (session != null) session.invalidate();
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                                return;
+                            }
+                        }
+                        chain.doFilter(request, response);
+                    }
+                }, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
                 .headers(headers -> headers.frameOptions(frame -> frame.deny()))
