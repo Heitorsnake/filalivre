@@ -137,6 +137,9 @@ public class CaixaService {
     public CaixaResponse finalizarAtendimento(Long id, Usuario usuario) {
         Caixa caixa = buscar(id, usuario);
         exigirOperadorResponsavel(caixa, usuario);
+        if (solicitacaoRepository.existsByCaixaIdAndStatus(id, StatusSolicitacao.PENDENTE)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Resolva a solicitação pendente antes de finalizar o atendimento");
+        }
         String detalhes = String.format("Compra finalizada: %d itens, R$ %.2f",
                 caixa.getQtdItens(), caixa.getValorCompra());
         caixa.setOperador(null);
