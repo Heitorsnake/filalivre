@@ -24,9 +24,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.filalivre.service.EmailVerificationService verificacao;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, com.filalivre.service.EmailVerificationService verificacao) {
         this.authService = authService;
+        this.verificacao = verificacao;
     }
 
     @GetMapping("/csrf")
@@ -41,11 +43,21 @@ public class AuthController {
         return authService.login(req, request, response);
     }
 
-    @PostMapping("/cadastro")
-    public CadastroResponse cadastro(@Valid @RequestBody CadastroRequest req,
-                                     HttpServletRequest request,
-                                     HttpServletResponse response) {
-        return authService.cadastrar(req, request, response);
+    @PostMapping({"/cadastro", "/reenviar-verificacao"})
+    public java.util.Map<String, String> iniciarCadastro(@Valid @RequestBody CadastroRequest req,
+                                     HttpServletRequest request) {
+        verificacao.iniciar(req, request.getSession());
+        return java.util.Map.of("mensagem", "Código enviado.");
+    }
+
+    public record Confirmacao(@Valid @jakarta.validation.constraints.NotNull CadastroRequest cadastro,
+            @jakarta.validation.constraints.NotBlank String codigo) {}
+
+    @PostMapping("/verificar-email")
+    public CadastroResponse confirmarCadastro(@Valid @RequestBody Confirmacao req,
+                                     HttpServletRequest request, HttpServletResponse response) {
+        verificacao.confirmar(req.cadastro(), req.codigo(), request.getSession());
+        return authService.cadastrar(req.cadastro(), request, response);
     }
 
     @GetMapping("/eu")
