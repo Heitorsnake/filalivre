@@ -6,7 +6,7 @@
   let atual = null;
   const numero = v => Number(v).toLocaleString("pt-BR", {maximumFractionDigits: 2});
   const data = v => v ? new Date(v + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-  const hora = v => v ? new Date(v).toLocaleString("pt-BR") : "—";
+  const hora = v => v ? instanteBrasilia(v).toLocaleString("pt-BR", {timeZone:FUSO_BRASILIA}) : "—";
   function linha(tbody, valores) {
     const tr = document.createElement("tr");
     valores.forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
@@ -83,12 +83,11 @@
     const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
     const a = document.createElement("a"); a.href=url; a.download="filalivre-acessos-"+r.inicio+"-"+r.fim+".csv"; a.click(); URL.revokeObjectURL(url);
   });
-  const fim = new Date(), inicio = new Date(fim);
-  inicio.setDate(inicio.getDate()-29);
-  $("acesso-inicio").value = dataLocalISO(inicio);
-  $("acesso-fim").value = dataLocalISO(fim);
-  $("acesso-fim").max = dataLocalISO(fim);
-  $("acesso-inicio").max = dataLocalISO(fim);
+  const fim = diaBrasilia(), inicio = diaBrasiliaAnterior(29);
+  $("acesso-inicio").value = inicio;
+  $("acesso-fim").value = fim;
+  $("acesso-fim").max = fim;
+  $("acesso-inicio").max = fim;
   $("form-acessos").addEventListener("submit", carregar);
   carregar();
 })();
