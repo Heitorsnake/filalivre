@@ -53,9 +53,11 @@ document.getElementById("form-anydesk-operador").addEventListener("submit", asyn
   evento.preventDefault();
   if (!caixaSelecionada()) return;
   try {
+    const endereco = enderecoAnydesk(anydeskIdOperador.value);
+    if (endereco === null) throw new Error(avisoEnderecoAnydesk);
     await apiFetch(`/caixas/${caixaAtual.id}/anydesk`, {
       method: "PUT",
-      body: { anydeskId: anydeskIdOperador.value.trim() || null }
+      body: { anydeskId: endereco || null }
     });
     mostrarToast("ID AnyDesk atualizado", "verde");
     await carregarCaixas();

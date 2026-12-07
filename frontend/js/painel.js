@@ -191,6 +191,7 @@ async function carregarCaixas() {
     listaAcessoRemoto.innerHTML = "";
     if (!caixas.length) grid.textContent = "Aguardando o primeiro operador entrar com o código do mercado.";
     for (const c of caixas) {
+      const endereco = enderecoAnydesk(c.anydeskId);
       const acessoRemoto = document.createElement("div");
       acessoRemoto.className = "acesso-remoto-item";
       acessoRemoto.innerHTML = `
@@ -203,9 +204,18 @@ async function carregarCaixas() {
           <strong>${c.anydeskId ? escapar(c.anydeskId) : "Não configurado"}</strong>
         </div>
         <div class="acesso-remoto-acoes">
-          ${c.anydeskId ? `<a class="btn btn-azul btn-pequeno" href="anydesk:${encodeURIComponent(c.anydeskId.replace(/\s+/g, ""))}">Conectar</a>` : `<span class="acesso-remoto-indisponivel">Sem acesso configurado</span>`}
+          ${endereco ? `<a class="btn btn-azul btn-pequeno" href="anydesk:${endereco}">Conectar</a>
+            <button type="button" class="btn btn-cinza btn-pequeno" data-copiar-anydesk>Copiar ID</button>` : `<span class="acesso-remoto-indisponivel">${c.anydeskId ? "ID AnyDesk inválido" : "Sem acesso configurado"}</span>`}
           ${["SUPERVISOR", "GERENTE"].includes(usuario?.perfil) ? `<button type="button" class="btn btn-cinza btn-pequeno" data-editar-anydesk="${c.id}">${c.anydeskId ? "Editar ID" : "Adicionar ID"}</button>` : ""}
         </div>`;
+      acessoRemoto.querySelector("[data-copiar-anydesk]")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(endereco);
+          mostrarToast("ID copiado", "verde");
+        } catch {
+          prompt("Copie o endereço para abrir no AnyDesk", endereco);
+        }
+      });
       listaAcessoRemoto.appendChild(acessoRemoto);
 
       const cartao = document.createElement("div");
@@ -236,9 +246,11 @@ async function editarAnydesk(caixa) {
   const anydeskId = prompt("ID ou endereço AnyDesk do computador do caixa (deixe vazio para remover):", caixa.anydeskId || "");
   if (anydeskId === null) return;
   try {
+    const endereco = enderecoAnydesk(anydeskId);
+    if (endereco === null) throw new Error(avisoEnderecoAnydesk);
     await apiFetch(`/caixas/${caixa.id}`, {
       method: "PATCH",
-      body: { localizacao: caixa.localizacao || "Não informada", anydeskId: anydeskId.trim() }
+      body: { localizacao: caixa.localizacao || "Não informada", anydeskId: endereco }
     });
     mostrarToast(anydeskId.trim() ? "Acesso AnyDesk atualizado" : "Acesso AnyDesk removido", "verde");
     carregarCaixas();
