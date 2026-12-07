@@ -3,6 +3,11 @@
   const textosOriginais = new WeakMap();
   const atributosOriginais = new WeakMap();
   const traducoes = {
+    "AnyDesk deste caixa (opcional)": "AnyDesk de esta caja (opcional)",
+    "Copiar ID": "Copiar ID",
+    "ID copiado": "ID copiado",
+    "ID AnyDesk inválido": "ID de AnyDesk no válido",
+    "Informe o ID numérico ou o alias do caixa, como caixa01@ad.": "Introduzca el ID numérico o el alias de la caja, como caja01@ad.",
     "FilaLivre — Central de Controle": "FilaLivre — Panel de control",
     "FilaLivre — Terminal do Caixa": "FilaLivre — Terminal de caja",
     "FilaLivre — Administração": "FilaLivre — Administración",
@@ -230,6 +235,11 @@
   };
 
   const traducoesIngles = {
+    "AnyDesk deste caixa (opcional)": "AnyDesk for this checkout (optional)",
+    "Copiar ID": "Copy ID",
+    "ID copiado": "ID copied",
+    "ID AnyDesk inválido": "Invalid AnyDesk ID",
+    "Informe o ID numérico ou o alias do caixa, como caixa01@ad.": "Enter the checkout’s numeric ID or alias, such as caja01@ad.",
     "FilaLivre — Acesso": "FilaLivre — Sign in",
     "FilaLivre — Central de Controle": "FilaLivre — Control Panel",
     "FilaLivre — Terminal do Caixa": "FilaLivre — Checkout Terminal",

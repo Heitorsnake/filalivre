@@ -146,11 +146,11 @@ formLogin.addEventListener("submit", async (evento) => {
 formCadastro.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   limparErro();
-  const botao = formCadastro.querySelector('button[type="submit"]');
+  const botao = formCadastro.querySelector('[type="submit"]');
   if (botao.disabled) return;
   botao.disabled = true;
   try {
-    const resultado = await apiFetch("/auth/cadastro", {
+    await apiFetch("/auth/cadastro", {
       method: "POST",
       body: {
         nome: document.getElementById("cad-nome").value.trim(),
@@ -159,13 +159,38 @@ formCadastro.addEventListener("submit", async (evento) => {
         perfil: document.getElementById("cad-perfil").value
       }
     });
-    document.getElementById("login-email").value = document.getElementById("cad-email").value.trim();
-    formCadastro.reset();
-    trocarAba("login");
-    mostrarSucesso(resultado.mensagem || "Conta criada com sucesso! Entre com sua senha.");
+    document.getElementById("erro-verificacao").textContent = "";
+    document.getElementById("codigo-email").value = "";
+    document.getElementById("dialog-verificacao").showModal();
   } catch (e) {
     mostrarErro(e.message);
-  } finally {
-    botao.disabled = false;
-  }
+  } finally { botao.disabled = false; }
 });
+
+const dialogVerificacao = document.getElementById("dialog-verificacao");
+const formVerificacao = document.getElementById("form-verificacao");
+const erroVerificacao = document.getElementById("erro-verificacao");
+document.getElementById("fechar-verificacao").onclick = () => dialogVerificacao.close();
+formVerificacao.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const botao = formVerificacao.querySelector('[type="submit"]');
+  botao.disabled = true;
+  try {
+    await apiFetch("/auth/verificar-email", {method:"POST", body:{codigo:document.getElementById("codigo-email").value}});
+    dialogVerificacao.close();
+    document.getElementById("login-email").value = document.getElementById("cad-email").value;
+    formCadastro.reset();
+    trocarAba("login");
+    mostrarSucesso("E-mail confirmado! Entre com sua senha.");
+  } catch(e) { erroVerificacao.textContent = e.message; }
+  finally { botao.disabled = false; }
+});
+document.getElementById("reenviar-codigo").onclick = async evento => {
+  evento.currentTarget.disabled = true;
+  const botao = evento.currentTarget;
+  try {
+    await apiFetch("/auth/reenviar-verificacao", {method:"POST"});
+    erroVerificacao.textContent = "Novo código enviado.";
+  } catch(e) { erroVerificacao.textContent = e.message; }
+  finally { botao.disabled = false; }
+};

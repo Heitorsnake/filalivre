@@ -190,8 +190,11 @@ public class CaixaService {
                 c.getAnydeskId());
     }
 
-    private String normalizarAnydeskId(String anydeskId) {
+    static String normalizarAnydeskId(String anydeskId) {
         if (anydeskId == null || anydeskId.isBlank()) return null;
-        return anydeskId.trim();
+        String endereco = anydeskId.trim().replaceFirst("(?i)^anydesk:", "").strip();
+        if (endereco.matches("(?U)[0-9\\s]+")) return endereco.replaceAll("(?U)\\s", "");
+        if (endereco.matches("(?i)[a-z0-9._-]+@[a-z0-9._-]+")) return endereco;
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o ID numérico ou o alias do AnyDesk");
     }
 }

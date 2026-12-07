@@ -59,6 +59,7 @@ public class MercadoService {
         }
         Mercado mercado = mercadoRepository.findByCodigoAcessoIgnoreCase(req.codigo().trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Código do mercado inválido"));
+        String endereco = CaixaService.normalizarAnydeskId(req.anydeskId());
         caixaRepository.bloquearAlocacao();
         Caixa atual = caixaRepository.findByOperadorId(operador.getId()).orElse(null);
         if (atual != null && !atual.getMercado().getId().equals(mercado.getId())) {
@@ -66,17 +67,18 @@ public class MercadoService {
                     "Finalize o atendimento antes de entrar em outro mercado");
         }
         if (atual == null) {
-            Caixa caixa = caixaRepository.findFirstByMercadoIdAndAtivoTrueAndOperadorIsNullOrderByNumeroAsc(mercado.getId())
+            atual = caixaRepository.findFirstByMercadoIdAndAtivoTrueAndOperadorIsNullOrderByNumeroAsc(mercado.getId())
                     .orElseGet(() -> {
                         Caixa novo = new Caixa();
                         novo.setNumero(caixaRepository.findTopByOrderByNumeroDesc().map(Caixa::getNumero).orElse(0) + 1);
                         novo.setMercado(mercado);
                         return novo;
                     });
-            caixa.setOperador(operador);
-            caixa.setInicioAtendimento(LocalDateTime.now());
-            caixaRepository.save(caixa);
+            atual.setOperador(operador);
+            atual.setInicioAtendimento(LocalDateTime.now());
         }
+        if (endereco != null) atual.setAnydeskId(endereco);
+        caixaRepository.save(atual);
         operador.setMercado(mercado);
         usuarioRepository.save(operador);
         return toResponse(mercado);
