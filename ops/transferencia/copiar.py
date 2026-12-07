@@ -42,12 +42,13 @@ def destination_connection():
     ]:
         conn = environment(PGHOST=host, PGPORT="5432", PGDATABASE="postgres", PGUSER=username,
                            PGPASSWORD=os.environ["FILALIVRE_MIGRATION_PASSWORD"], PGSSLMODE="verify-full",
-                           PGSSLROOTCERT="/etc/ssl/certs/ca-certificates.crt")
+                           PGSSLROOTCERT="/opt/supabase-ca.crt")
         try:
-            if sql(conn, "select current_user || ':' || current_schema()") == ROLE + ":" + SCHEMA:
+            if sql(conn, "select current_user, has_schema_privilege(current_user, 'filalivre', 'CREATE')") == ROLE + "|t":
                 print("DESTINO_VALIDADO", host, flush=True)
                 return conn
-        except subprocess.CalledProcessError:
+        except subprocess.CalledProcessError as exc:
+            print("DIAGNOSTICO_TLS", host, exc.stderr.splitlines()[0][:350], flush=True)
             continue
     raise RuntimeError("Não foi possível autenticar o destino com TLS")
 
