@@ -191,7 +191,6 @@ async function carregarCaixas() {
     listaAcessoRemoto.innerHTML = "";
     if (!caixas.length) grid.textContent = "Aguardando o primeiro operador entrar com o código do mercado.";
     for (const c of caixas) {
-      const endereco = enderecoAnydesk(c.anydeskId);
       const acessoRemoto = document.createElement("div");
       acessoRemoto.className = "acesso-remoto-item";
       acessoRemoto.innerHTML = `
@@ -204,18 +203,10 @@ async function carregarCaixas() {
           <strong>${c.anydeskId ? escapar(c.anydeskId) : "Não configurado"}</strong>
         </div>
         <div class="acesso-remoto-acoes">
-          ${endereco ? `<a class="btn btn-azul btn-pequeno" href="anydesk:${endereco}">Conectar</a>
-            <button type="button" class="btn btn-cinza btn-pequeno" data-copiar-anydesk>Copiar ID</button>` : `<span class="acesso-remoto-indisponivel">${c.anydeskId ? "ID AnyDesk inválido" : "Sem acesso configurado"}</span>`}
+          <filalivre-anydesk></filalivre-anydesk>
           ${["SUPERVISOR", "GERENTE"].includes(usuario?.perfil) ? `<button type="button" class="btn btn-cinza btn-pequeno" data-editar-anydesk="${c.id}">${c.anydeskId ? "Editar ID" : "Adicionar ID"}</button>` : ""}
         </div>`;
-      acessoRemoto.querySelector("[data-copiar-anydesk]")?.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(endereco);
-          mostrarToast("ID copiado", "verde");
-        } catch {
-          prompt("Copie o endereço para abrir no AnyDesk", endereco);
-        }
-      });
+      acessoRemoto.querySelector("filalivre-anydesk").configurar(c.anydeskId);
       listaAcessoRemoto.appendChild(acessoRemoto);
 
       const cartao = document.createElement("div");

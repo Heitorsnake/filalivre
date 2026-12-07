@@ -51,6 +51,9 @@ class AuthFlowIntegrationTest {
     @Autowired
     private CaixaRepository caixaRepository;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.filalivre.service.EmailVerificacao emailVerificacao;
+
     @Autowired
     private PasswordEncoder passwordEncoder;
 
@@ -68,13 +71,27 @@ class AuthFlowIntegrationTest {
         String senha = "SenhaSegura123!";
         CadastroRequest cadastro = new CadastroRequest("Novo Operador", email, senha, "operador");
 
-        mockMvc.perform(post("/api/auth/cadastro")
+        MockHttpSession pendente = new MockHttpSession();
+        mockMvc.perform(post("/api/auth/cadastro").session(pendente)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(cadastro)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.usuario.email").value(email))
-                .andExpect(jsonPath("$.usuario.perfil").value("OPERADOR"));
+                .andExpect(jsonPath("$.usuario").doesNotExist());
+        org.junit.jupiter.api.Assertions.assertFalse(usuarioRepository.existsByEmailIgnoreCase(email));
+        var codigo = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(emailVerificacao).enviar(org.mockito.ArgumentMatchers.eq(email),
+                codigo.capture(), org.mockito.ArgumentMatchers.any());
+        mockMvc.perform(post("/api/auth/verificar-email").session(pendente).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"errado\"}"))
+                .andExpect(status().isBadRequest());
+        String confirmacao = objectMapper.writeValueAsString(Map.of("codigo", codigo.getValue()));
+        mockMvc.perform(post("/api/auth/verificar-email").session(pendente).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmacao))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.usuario.email").value(email));
+        mockMvc.perform(post("/api/auth/verificar-email").session(pendente).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmacao))
+                .andExpect(status().isBadRequest());
 
         Usuario salvo = usuarioRepository.findByEmailIgnoreCase(email).orElseThrow();
         assertTrue(passwordEncoder.matches(senha, salvo.getSenha()));
@@ -117,14 +134,8 @@ class AuthFlowIntegrationTest {
 
     @Test
     void cadastroRejeitaPerfilPrivilegiadoEEmailDuplicado() throws Exception {
-        String email = "cadastro-" + UUID.randomUUID() + "@example.invalid";
+        String email = "operador@filalivre.com";
         CadastroRequest cadastro = new CadastroRequest("Operador", email, "SenhaSegura123!", "OPERADOR");
-
-        mockMvc.perform(post("/api/auth/cadastro")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(cadastro)))
-                .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/auth/cadastro")
                         .with(csrf())
