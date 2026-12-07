@@ -3,6 +3,7 @@
   const textosOriginais = new WeakMap();
   const atributosOriginais = new WeakMap();
   const traducoes = {
+    "AnyDesk deste caixa (opcional)": "AnyDesk de esta caja (opcional)",
     "Copiar ID": "Copiar ID",
     "ID copiado": "ID copiado",
     "ID AnyDesk inválido": "ID de AnyDesk no válido",
@@ -234,6 +235,7 @@
   };
 
   const traducoesIngles = {
+    "AnyDesk deste caixa (opcional)": "AnyDesk for this checkout (optional)",
     "Copiar ID": "Copy ID",
     "ID copiado": "ID copied",
     "ID AnyDesk inválido": "Invalid AnyDesk ID",

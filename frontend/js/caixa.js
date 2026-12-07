@@ -39,10 +39,14 @@ async function carregarMercado() {
 document.getElementById("form-mercado").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   try {
+    const campo = document.getElementById("anydesk-entrada");
+    const endereco = enderecoAnydesk(campo.value);
+    if (endereco === null) throw new Error(avisoEnderecoAnydesk);
     await apiFetch("/mercados/entrar", {
       method: "POST",
-      body: { codigo: document.getElementById("codigo-mercado").value.trim() }
+      body: { codigo: document.getElementById("codigo-mercado").value.trim(), anydeskId: endereco || null }
     });
+    campo.value = "";
     mostrarToast("Mercado conectado", "verde");
     await carregarMercado();
     await carregarCaixas();

@@ -156,13 +156,17 @@ class AuthFlowIntegrationTest {
     void entradaPorCodigoApareceNoPainelEPermiteGerarRelatorio() throws Exception {
         MockHttpSession operador = login("operador@filalivre.com", "operador123");
         MockHttpSession supervisor = login("supervisor@filalivre.com", "supervisor123");
-        for (int tentativa = 0; tentativa < 2; tentativa++) {
+        for (String dados : java.util.List.of(
+                "{\"codigo\":\"MERCADO1\"}",
+                "{\"codigo\":\"MERCADO1\",\"anydeskId\":\"123 456 789\"}",
+                "{\"codigo\":\"MERCADO1\",\"anydeskId\":\"\"}")) {
             mockMvc.perform(post("/api/mercados/entrar").session(operador).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"MERCADO1\"}"))
+                            .contentType(MediaType.APPLICATION_JSON).content(dados))
                     .andExpect(status().isOk());
         }
         mockMvc.perform(get("/api/caixas").session(supervisor))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.operadorNome == 'Operador Demonstração')].anydeskId").value(org.hamcrest.Matchers.contains("123456789")))
                 .andExpect(jsonPath("$[?(@.operadorNome == 'Operador Demonstração')]").value(org.hamcrest.Matchers.hasSize(1)));
         mockMvc.perform(post("/api/caixas").session(supervisor).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"localizacao\":\"Entrada\"}"))
