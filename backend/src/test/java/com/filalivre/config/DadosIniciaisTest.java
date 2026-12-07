@@ -43,7 +43,6 @@ class DadosIniciaisTest {
                 .thenReturn(Optional.of(supervisor));
         when(usuarioRepository.findByEmailIgnoreCase("operador@filalivre.com")).thenReturn(Optional.of(operador));
         when(mercadoRepository.findByCodigoAcessoIgnoreCase("MERCADO1")).thenReturn(Optional.of(mercado));
-        when(caixaRepository.count()).thenReturn(1L);
 
         CommandLineRunner runner = new DadosIniciais().criarDadosIniciais(
                 usuarioRepository, caixaRepository, mercadoRepository, passwordEncoder, true, "", "");

@@ -129,7 +129,7 @@ class AuthFlowIntegrationTest {
         assertTrue(operador.pertenceAoMercado(mercado));
         org.junit.jupiter.api.Assertions.assertEquals(Perfil.SUPERVISOR, supervisor.getPerfil());
         org.junit.jupiter.api.Assertions.assertEquals(Perfil.OPERADOR, operador.getPerfil());
-        org.junit.jupiter.api.Assertions.assertEquals(6, caixaRepository.count());
+        org.junit.jupiter.api.Assertions.assertEquals(1, caixaRepository.findAllByMercadoIdAndAtivoTrueOrderByNumeroAsc(mercado.getId()).size());
     }
 
     @Test
